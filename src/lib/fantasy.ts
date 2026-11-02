@@ -25,16 +25,18 @@ export function optimizeSquad(players: Player[], budget = BUDGET) {
   const reserve = (excludePos: 1 | 2 | 3 | 4) =>
     ([1, 2, 3, 4] as const).reduce((s, pos) => s + (open[pos] - (pos === excludePos ? 1 : 0)) * minCost[pos], 0);
 
-  for (const p of ranked) {
-    if (squad.length === 15) break;
-    if (open[p.pos] <= 0) continue;
-    if ((perTeam.get(p.team) ?? 0) >= MAX_PER_TEAM) continue;
-    if (spent + p.cost + reserve(p.pos) > budget) continue;
+  const tryAdd = (p: Player, needReserve: boolean) => {
+    if (squad.length === 15 || open[p.pos] <= 0 || squad.includes(p)) return;
+    if ((perTeam.get(p.team) ?? 0) >= MAX_PER_TEAM) return;
+    if (spent + p.cost + (needReserve ? reserve(p.pos) : 0) > budget) return;
     squad.push(p);
     open[p.pos]--;
     perTeam.set(p.team, (perTeam.get(p.team) ?? 0) + 1);
     spent += p.cost;
-  }
+  };
+  for (const p of ranked) tryAdd(p, true);
+  // Fallback: fill any slot left open with the best affordable player.
+  for (const p of ranked) tryAdd(p, false);
 
   // Starting XI: 1 GK, ≥3 DEF, ≥2 MID, ≥1 FWD, best remaining outfield fill.
   const byScore = (a: Player, b: Player) => fantasyScore(b) - fantasyScore(a);
