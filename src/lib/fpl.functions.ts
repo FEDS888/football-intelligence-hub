@@ -45,7 +45,7 @@ export const getFixtures = createServerFn({ method: "GET" }).handler(async (): P
   const d = await fplGet<any[]>("/fixtures/", 60_000);
   return d.map((f) => ({
     id: f.id, event: f.event, kickoff: f.kickoff_time, home: f.team_h, away: f.team_a, hs: f.team_h_score,
-    as: f.team_a_score, finished: f.finished, started: !!f.started, minutes: f.minutes,
+    as: f.team_a_score, finished: !!(f.finished || f.finished_provisional), started: !!f.started, minutes: f.minutes,
     hDiff: f.team_h_difficulty, aDiff: f.team_a_difficulty,
   }));
 });

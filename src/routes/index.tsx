@@ -62,7 +62,7 @@ function Matches() {
                 <span>{f.kickoff ? fmt.format(new Date(f.kickoff)) : "TBC"}</span>
                 {f.finished ? <span>{t("ft")}</span> : live ? <span className="font-bold text-accent">● {t("live")} {f.minutes}'</span> : null}
               </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" dir="ltr">
                 <Link to="/coach" search={{ team: h.id }} className="flex items-center gap-2 font-semibold"><Badge code={h.code} className="size-8" />{h.name}</Link>
                 <div className="num rounded-md bg-secondary px-3 py-1 text-xl font-bold" dir="ltr">
                   {f.started ? `${f.hs ?? 0} - ${f.as ?? 0}` : "vs"}
