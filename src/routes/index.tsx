@@ -1,24 +1,86 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { bootstrapQuery, fixturesQuery } from "@/lib/queries";
+import { buildRatings, predictMatch } from "@/lib/predict";
+import { useI18n } from "@/lib/i18n";
+import { Badge, PageHeader, ProbBar } from "@/components/feds/ui-bits";
+import { Button } from "@/components/ui/button";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "FEDS — Premier League Matches & Predictions" },
+      { name: "description", content: "Every Premier League result and fixture with model-based win probabilities and likely scores." },
+      { property: "og:title", content: "FEDS — Matches & Predictions" },
+      { property: "og:description", content: "Every Premier League result and fixture with model-based win probabilities." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  loader: ({ context }) =>
+    Promise.all([context.queryClient.ensureQueryData(bootstrapQuery), context.queryClient.ensureQueryData(fixturesQuery)]),
+  component: Matches,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Matches() {
+  const { t, lang } = useI18n();
+  const { data: b } = useSuspenseQuery(bootstrapQuery);
+  const { data: fx } = useSuspenseQuery(fixturesQuery);
+  const current = b.events.find((e) => e.isCurrent)?.id ?? b.events.find((e) => e.isNext)?.id ?? 1;
+  const [gw, setGw] = useState(current);
+  const model = useMemo(() => buildRatings(fx), [fx]);
+  const team = (id: number) => b.teams.find((x) => x.id === id)!;
+  const list = fx.filter((f) => f.event === gw).sort((a, c) => (a.kickoff ?? "").localeCompare(c.kickoff ?? ""));
+  const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <>
+      <PageHeader
+        eyebrow="Football Elite Data Systems"
+        title={<>{t("matches")} <span className="text-gradient-primary">& {t("prediction")}</span></>}
+        sub={lang === "ar" ? "نتايج حية، إحصائيات كاملة، وتوقعات مبنية على نموذج إحصائي لكل ماتش في الدوري الإنجليزي." : "Live results, full stats and model-driven forecasts for every Premier League match."}
       />
-    </div>
+      <div className="mb-6 flex items-center gap-3">
+        <Button variant="outline" size="icon" disabled={gw <= 1} onClick={() => setGw(gw - 1)} aria-label="prev">
+          <ChevronRight className="rtl:block ltr:hidden" /><ChevronLeft className="ltr:block rtl:hidden" />
+        </Button>
+        <div className="font-display text-xl font-bold">{t("gameweek")} <span className="num text-primary">{gw}</span></div>
+        <Button variant="outline" size="icon" disabled={gw >= 38} onClick={() => setGw(gw + 1)} aria-label="next">
+          <ChevronLeft className="rtl:block ltr:hidden" /><ChevronRight className="ltr:block rtl:hidden" />
+        </Button>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {list.map((f) => {
+          const h = team(f.home), a = team(f.away);
+          const p = predictMatch(model, f.home, f.away);
+          const live = f.started && !f.finished;
+          return (
+            <div key={f.id} className="rounded-xl border bg-card p-4 transition-shadow hover:shadow-glow">
+              <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span>{f.kickoff ? fmt.format(new Date(f.kickoff)) : "TBC"}</span>
+                {f.finished ? <span>{t("ft")}</span> : live ? <span className="font-bold text-accent">● {t("live")} {f.minutes}'</span> : null}
+              </div>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                <Link to="/coach" search={{ team: h.id }} className="flex items-center gap-2 font-semibold"><Badge code={h.code} className="size-8" />{h.name}</Link>
+                <div className="num rounded-md bg-secondary px-3 py-1 text-xl font-bold" dir="ltr">
+                  {f.started ? `${f.hs ?? 0} - ${f.as ?? 0}` : "vs"}
+                </div>
+                <Link to="/coach" search={{ team: a.id }} className="flex items-center justify-end gap-2 text-end font-semibold">{a.name}<Badge code={a.code} className="size-8" /></Link>
+              </div>
+              <div className="mt-4 space-y-1.5">
+                <ProbBar h={p.home} d={p.draw} a={p.away} />
+                <div className="num flex justify-between text-xs text-muted-foreground" dir="ltr">
+                  <span className="text-primary">{(p.home * 100).toFixed(0)}%</span>
+                  <span>{t("draw")} {(p.draw * 100).toFixed(0)}% · {t("likelyScore")} {p.score[0]}-{p.score[1]} · xG {p.xgH.toFixed(1)}–{p.xgA.toFixed(1)}</span>
+                  <span className="text-accent">{(p.away * 100).toFixed(0)}%</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }
