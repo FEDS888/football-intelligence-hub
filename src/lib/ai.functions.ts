@@ -1,0 +1,238 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
+import { getBootstrap, getFixtures, getPlayerDetail } from "./fpl.functions";
+import { buildRatings, buildTable, predictMatch } from "./predict";
+import { gameweekShape } from "./fantasy";
+import type { Bootstrap, Fixture, Player } from "./types";
+
+const LangSchema = z.enum(["ar", "en"]);
+const POS = ["", "GK", "DEF", "MID", "FWD"];
+
+async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Promise<T> {
+  const langLine =
+    lang === "ar"
+      ? "Write every string value in clear Arabic (Modern Standard with a friendly Egyptian tone). Keep player and club names in English."
+      : "Write every string value in English.";
+  try {
+    const r = await generateResponse({
+      model: "openai/gpt-6-astra",
+      instructions: `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`,
+      input: [{ role: "user", content: `${prompt}\n\nReturn JSON only.` }],
+      text: { format: { type: "json_object" } },
+    });
+    let text = "";
+    for (const item of r.output ?? []) {
+      if (item.type === "message") for (const c of item.content) if (c.type === "output_text") text += c.text;
+    }
+    return JSON.parse(text) as T;
+  } catch (e) {
+    if (e instanceof GatewayError) {
+      console.error("AI gateway error", e.code, e.httpStatus);
+      if (e.httpStatus === 429) throw new Error("AI is busy right now, please retry in a minute.");
+      if (e.httpStatus === 402) throw new Error("AI credits exhausted.");
+    }
+    throw e instanceof Error ? e : new Error("AI analysis failed");
+  }
+}
+
+const brief = (p: Player, b: Bootstrap) => ({
+  name: p.fullName,
+  club: b.teams.find((t) => t.id === p.team)?.name,
+  pos: POS[p.pos],
+  priceM: p.cost / 10,
+  minutes: p.minutes,
+  starts: p.starts,
+  goals: p.goals,
+  assists: p.assists,
+  xG: p.xg,
+  xA: p.xa,
+  cleanSheets: p.cleanSheets,
+  tackles: p.tackles,
+  recoveries: p.recoveries,
+  defensiveContrib: p.defcon,
+  saves: p.saves,
+  ict: p.ict,
+  form: p.form,
+  cards: `${p.yellow}Y/${p.red}R`,
+  news: p.news || undefined,
+});
+
+function teamContext(teamId: number, b: Bootstrap, fx: Fixture[]) {
+  const name = (id: number) => b.teams.find((t) => t.id === id)?.name ?? "?";
+  const table = buildTable(fx, b.teams.map((t) => t.id));
+  const pos = table.findIndex((r) => r.team === teamId) + 1;
+  const row = table.find((r) => r.team === teamId);
+  const recent = fx
+    .filter((f) => f.finished && (f.home === teamId || f.away === teamId))
+    .slice(-6)
+    .map((f) => `GW${f.event}: ${name(f.home)} ${f.hs}-${f.as} ${name(f.away)}`);
+  const squad = b.players
+    .filter((p) => p.team === teamId && p.minutes > 0)
+    .sort((x, y) => y.minutes - x.minutes)
+    .slice(0, 20)
+    .map((p) => brief(p, b));
+  return { club: name(teamId), leaguePosition: pos, record: row, recent, squad };
+}
+
+export const analyzePlayer = createServerFn({ method: "POST" })
+  .inputValidator((i: { id: number; lang: "ar" | "en" }) =>
+    z.object({ id: z.number().int().positive(), lang: LangSchema }).parse(i),
+  )
+  .handler(async ({ data }) => {
+    const [b, fx, detail] = await Promise.all([getBootstrap(), getFixtures(), getPlayerDetail({ data: { id: data.id } })]);
+    const p = b.players.find((x) => x.id === data.id);
+    if (!p) throw new Error("Player not found");
+    const next = detail.upcoming[0];
+    const oppId = next?.opponent;
+    const counterPos = p.pos === 2 ? [3, 4] : p.pos === 1 ? [4] : [2];
+    const opponents = oppId
+      ? b.players
+          .filter((x) => x.team === oppId && counterPos.includes(x.pos) && x.minutes > 0)
+          .sort((x, y) => y.minutes - x.minutes)
+          .slice(0, 6)
+          .map((x) => brief(x, b))
+      : [];
+    const model = buildRatings(fx);
+    const pred = oppId && next
+      ? next.isHome ? predictMatch(model, p.team, oppId) : predictMatch(model, oppId, p.team)
+      : null;
+    return askJSON<{
+      summary: string;
+      rating: number;
+      strengths: string[];
+      weaknesses: string[];
+      development: { area: string; plan: string }[];
+      pastAnalysis: string;
+      prediction: { expectedPoints: number; goalChance: number; assistChance: number; outlook: string };
+      matchup: { opponentName: string; role: string; strengths: string[]; weaknesses: string[]; exploit: string[] } | null;
+    }>(
+      "Produce a player scouting & development report.",
+      `PLAYER: ${JSON.stringify(brief(p, b))}
+LAST GAMEWEEKS: ${JSON.stringify(detail.history.slice(-6))}
+NEXT MATCH: ${next ? `${next.isHome ? "home" : "away"} vs ${b.teams.find((t) => t.id === oppId)?.name}, difficulty ${next.difficulty}/5` : "none"}
+TEAM MODEL FORECAST: ${pred ? JSON.stringify({ win: pred.home, draw: pred.draw, loss: pred.away, xgFor: next?.isHome ? pred.xgH : pred.xgA }) : "n/a"}
+LIKELY DIRECT OPPONENTS (opponent squad in the counterpart zone): ${JSON.stringify(opponents)}
+
+Pick the single most likely direct opponent from that list (e.g. a right winger faces the left back), using your knowledge of their usual side.
+JSON shape: {"summary":string,"rating":number 1-10,"strengths":[3-5 strings],"weaknesses":[3-4 strings],"development":[{"area":string,"plan":string with concrete drills}],"pastAnalysis":string,"prediction":{"expectedPoints":number,"goalChance":0-100,"assistChance":0-100,"outlook":string},"matchup":{"opponentName":string,"role":string,"strengths":[strings],"weaknesses":[strings],"exploit":[concrete tactical tips]} or null}`,
+      data.lang,
+    );
+  });
+
+export const analyzeCoach = createServerFn({ method: "POST" })
+  .inputValidator((i: { teamId: number; lang: "ar" | "en" }) =>
+    z.object({ teamId: z.number().int().positive(), lang: LangSchema }).parse(i),
+  )
+  .handler(async ({ data }) => {
+    const [b, fx] = await Promise.all([getBootstrap(), getFixtures()]);
+    const next = fx
+      .filter((f) => !f.finished && (f.home === data.teamId || f.away === data.teamId))
+      .sort((x, y) => (x.kickoff ?? "").localeCompare(y.kickoff ?? ""))[0];
+    const oppId = next ? (next.home === data.teamId ? next.away : next.home) : null;
+    const model = buildRatings(fx);
+    const pred = next ? predictMatch(model, next.home, next.away) : null;
+    return askJSON<{
+      own: { style: string; strengths: string[]; weaknesses: string[] };
+      opponent: { name: string; style: string; strengths: string[]; weaknesses: string[]; dangerMen: string[] };
+      formation: string;
+      lineup: { name: string; role: string }[];
+      gamePlan: string[];
+      keys: string[];
+    }>(
+      "Produce a head-coach match preparation dossier.",
+      `OUR TEAM: ${JSON.stringify(teamContext(data.teamId, b, fx))}
+NEXT OPPONENT: ${oppId ? JSON.stringify(teamContext(oppId, b, fx)) : "none"}
+VENUE: ${next ? (next.home === data.teamId ? "home" : "away") : "n/a"}
+MODEL FORECAST (home/draw/away probabilities & xG): ${JSON.stringify(pred)}
+
+Choose the best formation and an XI of exactly 11 players using ONLY names from OUR TEAM squad (skip injured players per news).
+JSON shape: {"own":{"style":string,"strengths":[..],"weaknesses":[..]},"opponent":{"name":string,"style":string,"strengths":[..],"weaknesses":[..],"dangerMen":[..]},"formation":"e.g. 4-3-3","lineup":[{"name":string,"role":"e.g. RW / inverted winger"}],"gamePlan":[4-6 tactical instructions],"keys":[3 match keys]}`,
+      data.lang,
+    );
+  });
+
+const RecruitSchema = z.object({
+  teamId: z.number().int().positive(),
+  budget: z.number().min(0).max(1000),
+  needs: z.string().max(500),
+  dna: z.string().max(500),
+  lang: LangSchema,
+});
+
+export const recruitPlayers = createServerFn({ method: "POST" })
+  .inputValidator((i: z.infer<typeof RecruitSchema>) => RecruitSchema.parse(i))
+  .handler(async ({ data }) => {
+    const [b, fx] = await Promise.all([getBootstrap(), getFixtures()]);
+    const pool = b.players
+      .filter((p) => p.team !== data.teamId && p.minutes > 300)
+      .sort((x, y) => y.ict - x.ict)
+      .slice(0, 80)
+      .map((p) => brief(p, b));
+    return askJSON<{
+      dnaSummary: string;
+      players: { name: string; club: string; position: string; estFeeM: number; wageNote: string; fit: number; why: string; personality: string; risks: string }[];
+    }>(
+      "Act as a sporting director's recruitment department.",
+      `OUR CLUB: ${JSON.stringify(teamContext(data.teamId, b, fx))}
+TRANSFER BUDGET: £${data.budget}m
+NEEDS: ${data.needs || "identify the biggest gaps yourself"}
+CLUB DNA / COACH STYLE (from management): ${data.dna || "infer from the squad and results"}
+CANDIDATE POOL (Premier League, current season stats): ${JSON.stringify(pool)}
+
+Recommend 6 targets. You may include players outside the Premier League if clearly better fits. Respect the budget (realistic market fees). Consider tactical fit with the coach's style, club DNA, personality/mentality, age profile and wages.
+JSON shape: {"dnaSummary":string,"players":[{"name","club","position","estFeeM":number,"wageNote":string,"fit":0-100,"why":string,"personality":string,"risks":string}]}`,
+      data.lang,
+    );
+  });
+
+export const recommendCoach = createServerFn({ method: "POST" })
+  .inputValidator((i: z.infer<typeof RecruitSchema>) => RecruitSchema.parse(i))
+  .handler(async ({ data }) => {
+    const [b, fx] = await Promise.all([getBootstrap(), getFixtures()]);
+    return askJSON<{
+      squadProfile: string;
+      coaches: { name: string; currentRole: string; system: string; fit: number; why: string; squadFit: string; costNote: string; risks: string }[];
+    }>(
+      "Act as a board advisor selecting a head coach.",
+      `OUR CLUB: ${JSON.stringify(teamContext(data.teamId, b, fx))}
+CLUB DNA / PHILOSOPHY: ${data.dna || "infer from history and squad"}
+FINANCIAL ROOM: £${data.budget}m
+NOTES: ${data.needs}
+
+Recommend 4 realistic head coaches (employed or available) whose system fits the current players and club DNA.
+JSON shape: {"squadProfile":string,"coaches":[{"name","currentRole","system","fit":0-100,"why","squadFit","costNote","risks"}]}`,
+      data.lang,
+    );
+  });
+
+export const chipAdvice = createServerFn({ method: "POST" })
+  .inputValidator((i: { lang: "ar" | "en"; chipsLeft: string[] }) =>
+    z.object({ lang: LangSchema, chipsLeft: z.array(z.string().max(40)).max(8) }).parse(i),
+  )
+  .handler(async ({ data }) => {
+    const [b, fx] = await Promise.all([getBootstrap(), getFixtures()]);
+    const next = b.events.find((e) => e.isNext)?.id ?? 1;
+    const name = (id: number) => b.teams.find((t) => t.id === id)?.short;
+    const shape = gameweekShape(fx, b.teams.map((t) => t.id), next, 12).map((g) => ({
+      gw: g.event, doubles: g.doubles.map(name), blanks: g.blanks.map(name),
+    }));
+    const easy = b.teams
+      .map((t) => ({
+        team: t.short,
+        next5: fx
+          .filter((f) => f.event && f.event >= next && f.event < next + 5 && (f.home === t.id || f.away === t.id))
+          .reduce((s, f) => s + (f.home === t.id ? f.hDiff : f.aDiff), 0),
+      }))
+      .sort((x, y) => x.next5 - y.next5);
+    return askJSON<{ overview: string; plan: { chip: string; gameweek: string; reason: string }[]; tips: string[] }>(
+      "Act as an elite Fantasy Premier League strategist.",
+      `NEXT GW: ${next}
+CHIPS AVAILABLE: ${data.chipsLeft.join(", ") || "Wildcard, Free Hit, Bench Boost, Triple Captain"}
+GAMEWEEK SHAPE (double/blank): ${JSON.stringify(shape)}
+FIXTURE DIFFICULTY SUM NEXT 5 (lower=easier): ${JSON.stringify(easy)}
+Give a chip plan with specific gameweeks.
+JSON shape: {"overview":string,"plan":[{"chip","gameweek","reason"}],"tips":[4-6 strings]}`,
+      data.lang,
+    );
+  });
