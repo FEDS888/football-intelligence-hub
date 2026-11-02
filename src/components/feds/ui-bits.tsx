@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { badgeUrl, photoUrl } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function Badge({ code, className }: { code?: number; className?: string }) {
+export function Badge({ code, className }: { code?: number | undefined; className?: string }) {
   if (!code) return null;
   return <img src={badgeUrl(code)} alt="" loading="lazy" className={cn("size-6 object-contain", className)} />;
 }

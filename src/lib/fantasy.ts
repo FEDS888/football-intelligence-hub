@@ -15,7 +15,8 @@ export function optimizeSquad(players: Player[], budget = BUDGET) {
   const minCost = { 1: 0, 2: 0, 3: 0, 4: 0 } as Record<1 | 2 | 3 | 4, number>;
   for (const pos of [1, 2, 3, 4] as const) {
     const costs = pool.filter((p) => p.pos === pos).map((p) => p.cost).sort((a, b) => a - b);
-    minCost[pos] = costs[0] ?? 40;
+    const cheap = costs.slice(0, SQUAD_SLOTS[pos] + 4);
+    minCost[pos] = cheap.length ? cheap.reduce((a, b) => a + b, 0) / cheap.length : 40;
   }
   const ranked = [...pool].sort((a, b) => fantasyScore(b) - fantasyScore(a));
   const squad: Player[] = [];
@@ -41,7 +42,7 @@ export function optimizeSquad(players: Player[], budget = BUDGET) {
   // Starting XI: 1 GK, ≥3 DEF, ≥2 MID, ≥1 FWD, best remaining outfield fill.
   const byScore = (a: Player, b: Player) => fantasyScore(b) - fantasyScore(a);
   const of = (pos: number) => squad.filter((p) => p.pos === pos).sort(byScore);
-  const xi: Player[] = [of(1)[0], ...of(2).slice(0, 3), ...of(3).slice(0, 2), ...of(4).slice(0, 1)].filter(Boolean);
+  const xi: Player[] = [of(1)[0], ...of(2).slice(0, 3), ...of(3).slice(0, 2), ...of(4).slice(0, 1)].filter((p): p is Player => !!p);
   const rest = squad.filter((p) => p.pos !== 1 && !xi.includes(p)).sort(byScore);
   xi.push(...rest.slice(0, 11 - xi.length));
   const bench = [...of(1).slice(1), ...squad.filter((p) => p.pos !== 1 && !xi.includes(p)).sort(byScore)];

@@ -94,7 +94,7 @@ export const analyzePlayer = createServerFn({ method: "POST" })
           .map((x) => brief(x, b))
       : [];
     const model = buildRatings(fx);
-    const pred = oppId
+    const pred = oppId && next
       ? next.isHome ? predictMatch(model, p.team, oppId) : predictMatch(model, oppId, p.team)
       : null;
     return askJSON<{
@@ -111,7 +111,7 @@ export const analyzePlayer = createServerFn({ method: "POST" })
       `PLAYER: ${JSON.stringify(brief(p, b))}
 LAST GAMEWEEKS: ${JSON.stringify(detail.history.slice(-6))}
 NEXT MATCH: ${next ? `${next.isHome ? "home" : "away"} vs ${b.teams.find((t) => t.id === oppId)?.name}, difficulty ${next.difficulty}/5` : "none"}
-TEAM MODEL FORECAST: ${pred ? JSON.stringify({ win: pred.home, draw: pred.draw, loss: pred.away, xgFor: next.isHome ? pred.xgH : pred.xgA }) : "n/a"}
+TEAM MODEL FORECAST: ${pred ? JSON.stringify({ win: pred.home, draw: pred.draw, loss: pred.away, xgFor: next?.isHome ? pred.xgH : pred.xgA }) : "n/a"}
 LIKELY DIRECT OPPONENTS (opponent squad in the counterpart zone): ${JSON.stringify(opponents)}
 
 Pick the single most likely direct opponent from that list (e.g. a right winger faces the left back), using your knowledge of their usual side.
