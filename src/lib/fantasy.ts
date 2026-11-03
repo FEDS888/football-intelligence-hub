@@ -10,7 +10,7 @@ export function fantasyScore(p: Player) {
   return (p.epNext * 0.7 + p.form * 0.3) * avail;
 }
 
-export function optimizeSquad(players: Player[], budget = BUDGET) {
+export function optimizeSquad(players: Player[], budget = BUDGET, score: (p: Player) => number = fantasyScore) {
   const pool = players.filter((p) => p.status !== "u" && p.status !== "n");
   const minCost = { 1: 0, 2: 0, 3: 0, 4: 0 } as Record<1 | 2 | 3 | 4, number>;
   for (const pos of [1, 2, 3, 4] as const) {
@@ -18,7 +18,7 @@ export function optimizeSquad(players: Player[], budget = BUDGET) {
     const cheap = costs.slice(0, SQUAD_SLOTS[pos] + 4);
     minCost[pos] = cheap.length ? cheap.reduce((a, b) => a + b, 0) / cheap.length : 40;
   }
-  const ranked = [...pool].sort((a, b) => fantasyScore(b) - fantasyScore(a));
+  const ranked = [...pool].sort((a, b) => score(b) - score(a));
   const squad: Player[] = [];
   const open = { ...SQUAD_SLOTS } as Record<1 | 2 | 3 | 4, number>;
   const perTeam = new Map<number, number>();
@@ -40,7 +40,7 @@ export function optimizeSquad(players: Player[], budget = BUDGET) {
   for (const p of ranked) tryAdd(p, false);
 
   // Starting XI: 1 GK, ≥3 DEF, ≥2 MID, ≥1 FWD, best remaining outfield fill.
-  const byScore = (a: Player, b: Player) => fantasyScore(b) - fantasyScore(a);
+  const byScore = (a: Player, b: Player) => score(b) - score(a);
   const of = (pos: number) => squad.filter((p) => p.pos === pos).sort(byScore);
   const xi: Player[] = [of(1)[0], ...of(2).slice(0, 3), ...of(3).slice(0, 2), ...of(4).slice(0, 1)].filter((p): p is Player => !!p);
   const rest = squad.filter((p) => p.pos !== 1 && !xi.includes(p)).sort(byScore);
@@ -54,7 +54,7 @@ export function optimizeSquad(players: Player[], budget = BUDGET) {
     captain: sortedXi[0],
     vice: sortedXi[1],
     spent,
-    expected: xi.reduce((s, p) => s + p.epNext, 0) + (sortedXi[0]?.epNext ?? 0),
+    expected: xi.reduce((s, p) => s + score(p), 0) + (sortedXi[0] ? score(sortedXi[0]) : 0),
   };
 }
 
@@ -74,4 +74,31 @@ export function gameweekShape(fixtures: Fixture[], teamIds: number[], fromEvent:
     });
   }
   return out;
+}
+
+export const GOAL_PTS = { 1: 10, 2: 6, 3: 5, 4: 4 } as const;
+export const CS_PTS = { 1: 4, 2: 4, 3: 1, 4: 0 } as const;
+
+export type PointsContext = { gamesPlayed: number; teamXg: number; oppXg: number; leagueAvgXg: number; fixtures: number };
+
+/**
+ * Next-gameweek points forecast from underlying data: xG/90, xA/90, minutes share,
+ * clean-sheet probability (Poisson from opponent xG), saves, bonus rate, blended 75/25 with form.
+ */
+export function predictPoints(p: Player, c: PointsContext) {
+  if (c.fixtures === 0) return 0;
+  const avail = p.chance != null ? p.chance / 100 : p.status === "a" ? 1 : p.status === "d" ? 0.5 : 0;
+  if (avail === 0) return 0;
+  const games = Math.max(c.gamesPlayed, 1);
+  const share = Math.min(1, p.minutes / (games * 90));
+  const per90 = (v: number) => (p.minutes > 0 ? (v / p.minutes) * 90 : 0);
+  const attackScale = c.teamXg / Math.max(c.leagueAvgXg, 0.1);
+  const expG = per90(p.xg) * share * attackScale;
+  const expA = per90(p.xa) * share * attackScale;
+  const cs = Math.exp(-c.oppXg) * share;
+  const appearance = share > 0.66 ? 2 : share > 0 ? 1 + share : 0;
+  const saves = p.pos === 1 ? p.saves / games / 3 : 0;
+  const bonus = (p.bonus / games) * 0.8;
+  const model = appearance + expG * GOAL_PTS[p.pos] + expA * 3 + cs * CS_PTS[p.pos] + saves + bonus;
+  return avail * c.fixtures * (0.75 * model + 0.25 * p.form);
 }

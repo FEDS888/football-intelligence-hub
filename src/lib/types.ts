@@ -63,6 +63,16 @@ export type PlayerHistory = {
   xg: number;
   xa: number;
   score: string;
+  tackles: number;
+  recoveries: number;
+  cbi: number;
+  defcon: number;
+  saves: number;
+  bps: number;
+  influence: number;
+  creativity: number;
+  threat: number;
+  starts: number;
 };
 
 export type PlayerDetail = {
@@ -75,3 +85,25 @@ export const badgeUrl = (teamCode: number) =>
 export const photoUrl = (code: number) =>
   `https://resources.premierleague.com/premierleague/photos/players/110x140/p${code}.png`;
 export const money = (tenths: number) => `£${(tenths / 10).toFixed(1)}m`;
+
+export type LiveStat = {
+  id: number;
+  fixture: number | null;
+  minutes: number;
+  goals: number;
+  assists: number;
+  xg: number;
+  xa: number;
+  tackles: number;
+  recoveries: number;
+  cbi: number;
+  defcon: number;
+  saves: number;
+  yellow: number;
+  red: number;
+  bps: number;
+  bonus: number;
+  points: number;
+  creativity: number;
+  threat: number;
+};
