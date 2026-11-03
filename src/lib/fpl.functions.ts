@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Bootstrap, Fixture, PlayerDetail } from "./types";
+import type { Bootstrap, Fixture, LiveStat, PlayerDetail } from "./types";
 
 const BASE = "https://fantasy.premierleague.com/api";
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -61,10 +61,31 @@ export const getPlayerDetail = createServerFn({ method: "GET" })
         round: h.round, opponent: h.opponent_team, wasHome: h.was_home, points: h.total_points, minutes: h.minutes,
         goals: h.goals_scored, assists: h.assists, xg: n(h.expected_goals), xa: n(h.expected_assists),
         score: `${h.team_h_score ?? "-"}-${h.team_a_score ?? "-"}`,
+        tackles: n(h.tackles), recoveries: n(h.recoveries), cbi: n(h.clearances_blocks_interceptions),
+        defcon: n(h.defensive_contribution), saves: n(h.saves), bps: n(h.bps), influence: n(h.influence),
+        creativity: n(h.creativity), threat: n(h.threat), starts: n(h.starts),
       })),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       upcoming: d.fixtures.slice(0, 6).map((f: any) => ({
         event: f.event, opponent: f.is_home ? f.team_a : f.team_h, isHome: f.is_home, difficulty: f.difficulty, kickoff: f.kickoff_time,
       })),
     };
+  });
+
+export const getGameweekLive = createServerFn({ method: "GET" })
+  .inputValidator((i: { gw: number }) => z.object({ gw: z.number().int().min(1).max(38) }).parse(i))
+  .handler(async ({ data }): Promise<LiveStat[]> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const d = await fplGet<any>(`/event/${data.gw}/live/`, 60_000);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return d.elements.filter((e: any) => e.stats.minutes > 0).map((e: any) => {
+      const s = e.stats;
+      return {
+        id: e.id, fixture: e.explain?.[0]?.fixture ?? null, minutes: s.minutes, goals: s.goals_scored, assists: s.assists,
+        xg: n(s.expected_goals), xa: n(s.expected_assists), tackles: n(s.tackles), recoveries: n(s.recoveries),
+        cbi: n(s.clearances_blocks_interceptions), defcon: n(s.defensive_contribution), saves: n(s.saves),
+        yellow: s.yellow_cards, red: s.red_cards, bps: n(s.bps), bonus: n(s.bonus), points: n(s.total_points),
+        creativity: n(s.creativity), threat: n(s.threat),
+      };
+    });
   });
