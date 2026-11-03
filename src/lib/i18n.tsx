@@ -73,6 +73,19 @@ const dict = {
   dataSource: { ar: "بيانات حية من الدوري الإنجليزي", en: "Live Premier League data" },
   error: { ar: "حصل خطأ، جرّب تاني.", en: "Something went wrong, try again." },
   all: { ar: "الكل", en: "All" },
+  notStarted: { ar: "الماتش لسه ما بدأش — الإحصائيات هتظهر أول ما يبدأ.", en: "Match not started yet — stats appear once it kicks off." },
+  teamStats: { ar: "إحصائيات الفريقين", en: "Team stats" },
+  tacklesShort: { ar: "تدخل", en: "Tkl" },
+  recShort: { ar: "استرداد", en: "Rec" },
+  advancedNote: { ar: "الاستحواذ ودقة التمريرات والتسديدات والأخطاء والخرائط الحرارية محتاجة ربط مصدر بيانات متقدم (زي Sportmonks).", en: "Possession, pass accuracy, shots, fouls and heatmaps require connecting an advanced data provider (e.g. Sportmonks)." },
+  matchLog: { ar: "سجل المباريات (أداء كل ماتش)", en: "Match log (per-match performance)" },
+  opp: { ar: "المنافس", en: "Opp" },
+  rating: { ar: "التقييم", en: "Rating" },
+  predicted: { ar: "النقاط المتوقعة (نموذج FEDS)", en: "Predicted points (FEDS model)" },
+  captaincy: { ar: "ترشيحات الكابتن", en: "Captaincy picks" },
+  alerts: { ar: "تنبيهات الإصابات والإيقافات", en: "Injury & suspension alerts" },
+  topPredicted: { ar: "أعلى نقاط متوقعة", en: "Top predicted scorers" },
+  clickMatch: { ar: "اضغط على أي ماتش لتفاصيله", en: "Click any match for full details" },
 } as const;
 
 export type DictKey = keyof typeof dict;
