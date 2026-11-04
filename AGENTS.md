@@ -12,5 +12,6 @@
 ## Project rules (FEDS)
 - Football data comes from the public Fantasy Premier League API via server functions in `src/lib/fpl.functions.ts` (cached in memory); never call it from the browser (CORS).
 - AI analysis (player/coach/club/chips) lives in `src/lib/ai.functions.ts` using `@lovable.dev/ai-gateway` JSON responses, grounded with FPL data assembled server-side.
-- Match predictions and the league table are pure functions in `src/lib/predict.ts`; fantasy squad optimizer in `src/lib/fantasy.ts` — both covered by `src/test/feds-logic.test.ts`.
+- Match predictions/table (`src/lib/predict.ts`), fantasy optimizer + points model (`src/lib/fantasy.ts`, `src/lib/forecast.ts`) are pure functions covered by `src/test/feds-logic.test.ts`.
+- Advanced stats (possession, passes, shots, fouls, heatmaps, distance) need a paid provider; the user declined connecting Sportmonks for now, so UI states those as unavailable.
 - UI is bilingual (ar default, RTL / en) via `src/lib/i18n.tsx`; add every new UI string to its dictionary.

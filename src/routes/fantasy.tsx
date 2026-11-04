@@ -5,7 +5,9 @@ import { useMemo } from "react";
 import { Crown, Sparkles } from "lucide-react";
 import { bootstrapQuery, fixturesQuery } from "@/lib/queries";
 import { chipAdvice } from "@/lib/ai.functions";
-import { fantasyScore, gameweekShape, optimizeSquad } from "@/lib/fantasy";
+import { BUDGET, gameweekShape, optimizeSquad } from "@/lib/fantasy";
+import { buildForecasts } from "@/lib/forecast";
+import { AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { money, type Player } from "@/lib/types";
 import { BulletList, Fdr, PageHeader, Panel, PlayerPhoto, Stat } from "@/components/feds/ui-bits";
@@ -31,13 +33,17 @@ function FantasyPage() {
   const { t, lang, pos } = useI18n();
   const { data: b } = useSuspenseQuery(bootstrapQuery);
   const { data: fx } = useSuspenseQuery(fixturesQuery);
-  const best = useMemo(() => optimizeSquad(b.players), [b]);
   const next = b.events.find((e) => e.isNext)?.id ?? 1;
+  const fc = useMemo(() => buildForecasts(b, fx, next), [b, fx, next]);
+  const xp = (p: Player) => fc.get(p.id)?.pts ?? 0;
+  const best = useMemo(() => optimizeSquad(b.players, BUDGET, (p) => fc.get(p.id)?.pts ?? 0), [b, fc]);
+  const captains = useMemo(() => [...b.players].sort((x, y) => xp(y) - xp(x)).slice(0, 5), [b, fc]);
+  const alerts = useMemo(() => b.players.filter((p) => (p.status !== "a" || (p.chance != null && p.chance < 100)) && (p.selected >= 3 || p.totalPoints >= 30)).sort((x, y) => y.selected - x.selected).slice(0, 12), [b]);
   const short = (id: number) => b.teams.find((x) => x.id === id)?.short ?? "";
   const run = useServerFn(chipAdvice);
   const chips = useMutation({ mutationFn: () => run({ data: { lang, chipsLeft: [] } }) });
   const shape = useMemo(() => gameweekShape(fx, b.teams.map((x) => x.id), next, 6), [fx, b, next]);
-  const differentials = useMemo(() => b.players.filter((p) => p.selected < 5 && p.minutes > 200).sort((x, y) => fantasyScore(y) - fantasyScore(x)).slice(0, 8), [b]);
+  const differentials = useMemo(() => b.players.filter((p) => p.selected < 5 && p.minutes > 200).sort((x, y) => xp(y) - xp(x)).slice(0, 8), [b, fc]);
   const fdrRows = useMemo(() => b.teams.map((tm) => {
     const list = Array.from({ length: 5 }, (_, i) => fx.filter((f) => f.event === next + i && (f.home === tm.id || f.away === tm.id)).map((f) => ({ opp: f.home === tm.id ? f.away : f.home, home: f.home === tm.id, d: f.home === tm.id ? f.hDiff : f.aDiff })));
     return { tm, list, sum: list.flat().reduce((s, x) => s + x.d, 0) / Math.max(list.flat().length, 1) };
@@ -48,7 +54,7 @@ function FantasyPage() {
       {best.captain?.id === p.id && <Crown className="absolute -top-2 end-2 size-4 text-warning" />}
       <PlayerPhoto code={p.code} name={p.name} className="size-12 rounded-full bg-secondary" />
       <div className="mt-1 w-full truncate rounded bg-background/80 px-1 text-[11px] font-semibold">{p.name}</div>
-      <div className="num text-[10px] text-primary">{p.epNext.toFixed(1)} · {money(p.cost)}</div>
+      <div className="num text-[10px] text-primary">{xp(p).toFixed(1)} · {money(p.cost)}</div>
     </Link>
   );
 
@@ -58,7 +64,7 @@ function FantasyPage() {
         sub={lang === "ar" ? "أفضل تشكيلة في حدود ١٠٠ مليون، الكابتن، اختيارات مختلفة، وخطة الـ chips." : "Best £100m squad, captaincy, differentials and chip plan."} />
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={t("gameweek")} value={next} />
-        <Stat label={t("expected")} value={best.expected.toFixed(1)} accent />
+        <Stat label={t("predicted")} value={best.expected.toFixed(1)} accent />
         <Stat label={t("cost")} value={money(best.spent)} />
         <Stat label={t("captain")} value={best.captain?.name ?? "-"} />
       </div>
@@ -76,6 +82,31 @@ function FantasyPage() {
           <p className="mt-3 text-xs text-muted-foreground">{t("captain")}: {best.captain?.fullName} · {t("vice")}: {best.vice?.fullName}</p>
         </Panel>
         <div className="space-y-6">
+          <Panel title={<span className="flex items-center gap-2"><Crown className="size-4 text-warning" />{t("captaincy")}</span>}>
+            <ul className="space-y-2">
+              {captains.map((p, i) => {
+                const o = fc.get(p.id)?.opps ?? [];
+                return (
+                  <li key={p.id} className="flex items-center gap-3">
+                    <span className="num w-4 text-muted-foreground">{i + 1}</span>
+                    <PlayerPhoto code={p.code} name={p.name} className="size-9 rounded-full bg-secondary" />
+                    <Link to="/players/$playerId" params={{ playerId: String(p.id) }} className="flex-1 font-semibold hover:text-primary">{p.name}<span className="block text-xs font-normal text-muted-foreground">{o.map((x) => `${short(x.team)} (${x.home ? "H" : "A"})`).join(", ")} · xG {p.xg.toFixed(1)} · xA {p.xa.toFixed(1)}</span></Link>
+                    <span className="num text-lg font-bold text-primary">{xp(p).toFixed(1)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+          <Panel title={<span className="flex items-center gap-2"><AlertTriangle className="size-4 text-destructive" />{t("alerts")}</span>}>
+            <ul className="space-y-2 text-sm">
+              {alerts.map((p) => (
+                <li key={p.id} className="flex items-start justify-between gap-3">
+                  <div><Link to="/players/$playerId" params={{ playerId: String(p.id) }} className="font-semibold hover:text-primary">{p.name}</Link> <span className="text-xs text-muted-foreground">{short(p.team)} · {p.selected}%</span><div className="text-xs text-muted-foreground">{p.news || "—"}</div></div>
+                  <span className={`num shrink-0 rounded px-2 py-0.5 text-xs font-bold ${p.status === "s" || p.status === "i" || p.chance === 0 ? "bg-destructive text-destructive-foreground" : "bg-warning text-primary-foreground"}`}>{p.status === "s" ? (lang === "ar" ? "موقوف" : "SUSP") : `${p.chance ?? 0}%`}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
           <Panel title={t("chips")} action={<Button size="sm" onClick={() => chips.mutate()} disabled={chips.isPending}><Sparkles />{chips.isPending ? t("analyzing") : t("generate")}</Button>}>
             <div className="mb-3 flex flex-wrap gap-2 text-xs">
               {shape.map((g) => (
@@ -98,7 +129,7 @@ function FantasyPage() {
               {differentials.map((p) => (
                 <li key={p.id} className="flex items-center justify-between">
                   <Link to="/players/$playerId" params={{ playerId: String(p.id) }} className="hover:text-primary">{p.name} <span className="text-xs text-muted-foreground">{short(p.team)} · {pos(p.pos)}</span></Link>
-                  <span className="num text-xs text-muted-foreground">{p.selected}% · <span className="text-primary">{p.epNext.toFixed(1)}</span></span>
+                  <span className="num text-xs text-muted-foreground">{p.selected}% · <span className="text-primary">{xp(p).toFixed(1)}</span></span>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUDGET, MAX_PER_TEAM, optimizeSquad } from "@/lib/fantasy";
+import { BUDGET, MAX_PER_TEAM, optimizeSquad, predictPoints } from "@/lib/fantasy";
 import { buildRatings, buildTable, predictMatch } from "@/lib/predict";
 import type { Fixture, Player } from "@/lib/types";
 
@@ -50,4 +50,21 @@ describe("predictions & table", () => {
     expect(t[0]).toMatchObject({ team: 1, pts: 9 });
     expect(t.find((r) => r.team === 3)?.pts).toBe(1);
   });
+});
+
+describe("points prediction", () => {
+  const base = mk(999, 1, 4, 80, 5);
+  const ctx = { gamesPlayed: 10, teamXg: 1.5, oppXg: 1.2, leagueAvgXg: 1.4, fixtures: 1 };
+  const striker = { ...base, minutes: 900, xg: 6, xa: 2, form: 6 };
+  it("injured/suspended (0% chance) players predict 0", () => {
+    expect(predictPoints({ ...striker, chance: 0 }, ctx)).toBe(0);
+    expect(predictPoints({ ...striker, status: "s", chance: null }, ctx)).toBe(0);
+  });
+  it("higher xG means more predicted points", () => {
+    expect(predictPoints({ ...striker, xg: 9 }, ctx)).toBeGreaterThan(predictPoints(striker, ctx));
+  });
+  it("a double gameweek doubles the forecast", () => {
+    expect(predictPoints(striker, { ...ctx, fixtures: 2 })).toBeCloseTo(2 * predictPoints(striker, ctx), 5);
+  });
+  it("blank gameweek predicts 0", () => expect(predictPoints(striker, { ...ctx, fixtures: 0 })).toBe(0));
 });

@@ -102,6 +102,31 @@ function PlayerPage() {
         </Panel>
       </div>
 
+
+      <Panel title={t("matchLog")}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="text-muted-foreground"><tr className="border-b">
+              {["GW", t("opp"), "'", "G", "A", "xG", "xA", t("tacklesShort"), t("recShort"), "CBI", "DefCon", lang === "ar" ? "إبداع" : "Creat.", lang === "ar" ? "خطورة" : "Threat", "BPS", t("rating"), t("pts")].map((h, i) => <th key={i} className="p-2 text-center">{h}</th>)}
+            </tr></thead>
+            <tbody>
+              {[...d.history].reverse().map((h) => {
+                const rating = Math.min(10, Math.max(3, 6 + (h.bps - 15) / 10)).toFixed(1);
+                return (
+                  <tr key={h.round} className="border-b last:border-0 hover:bg-secondary/40">
+                    <td className="num p-2 text-center">{h.round}</td>
+                    <td className="p-2 text-center font-semibold">{tName(h.opponent)} ({h.wasHome ? "H" : "A"}) <span className="num text-muted-foreground" dir="ltr">{h.score}</span></td>
+                    {[h.minutes, h.goals, h.assists, h.xg.toFixed(2), h.xa.toFixed(2), h.tackles, h.recoveries, h.cbi, h.defcon, h.creativity.toFixed(0), h.threat.toFixed(0), h.bps].map((v, i) => <td key={i} className="num p-2 text-center">{v}</td>)}
+                    <td className="num p-2 text-center">{h.minutes ? <span className={Number(rating) >= 7.5 ? "font-bold text-primary" : Number(rating) < 6 ? "text-destructive" : ""}>{rating}</span> : "-"}</td>
+                    <td className="num p-2 text-center font-bold text-primary">{h.points}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">{t("advancedNote")}</p>
+      </Panel>
       <Panel
         title={<span className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />{t("aiProfile")}</span>}
         action={<Button onClick={() => ai.mutate()} disabled={ai.isPending}>{ai.isPending ? t("analyzing") : t("generate")}</Button>}

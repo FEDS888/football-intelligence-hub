@@ -7,6 +7,8 @@ import { buildRatings, predictMatch } from "@/lib/predict";
 import { useI18n } from "@/lib/i18n";
 import { Badge, PageHeader, ProbBar } from "@/components/feds/ui-bits";
 import { Button } from "@/components/ui/button";
+import { MatchDialog } from "@/components/feds/MatchDialog";
+import type { Fixture } from "@/lib/types";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,6 +32,7 @@ function Matches() {
   const { data: fx } = useSuspenseQuery(fixturesQuery);
   const current = b.events.find((e) => e.isCurrent)?.id ?? b.events.find((e) => e.isNext)?.id ?? 1;
   const [gw, setGw] = useState(current);
+  const [open, setOpen] = useState<Fixture | null>(null);
   const model = useMemo(() => buildRatings(fx), [fx]);
   const team = (id: number) => b.teams.find((x) => x.id === id)!;
   const list = fx.filter((f) => f.event === gw).sort((a, c) => (a.kickoff ?? "").localeCompare(c.kickoff ?? ""));
@@ -57,17 +60,17 @@ function Matches() {
           const p = predictMatch(model, f.home, f.away);
           const live = f.started && !f.finished;
           return (
-            <div key={f.id} className="rounded-xl border bg-card p-4 transition-shadow hover:shadow-glow">
+            <div key={f.id} role="button" tabIndex={0} aria-label={`${h.name} vs ${a.name}`} onClick={() => setOpen(f)} onKeyDown={(e) => e.key === "Enter" && setOpen(f)} className="cursor-pointer rounded-xl border bg-card p-4 transition-shadow hover:shadow-glow">
               <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
                 <span>{f.kickoff ? fmt.format(new Date(f.kickoff)) : "TBC"}</span>
                 {f.finished ? <span>{t("ft")}</span> : live ? <span className="font-bold text-accent">● {t("live")} {f.minutes}'</span> : null}
               </div>
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" dir="ltr">
-                <Link to="/coach" search={{ team: h.id }} className="flex items-center gap-2 font-semibold"><Badge code={h.code} className="size-8" />{h.name}</Link>
+                <Link to="/coach" search={{ team: h.id }} onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 font-semibold"><Badge code={h.code} className="size-8" />{h.name}</Link>
                 <div className="num rounded-md bg-secondary px-3 py-1 text-xl font-bold" dir="ltr">
                   {f.started ? `${f.hs ?? 0} - ${f.as ?? 0}` : "vs"}
                 </div>
-                <Link to="/coach" search={{ team: a.id }} className="flex items-center justify-end gap-2 text-end font-semibold">{a.name}<Badge code={a.code} className="size-8" /></Link>
+                <Link to="/coach" search={{ team: a.id }} onClick={(e) => e.stopPropagation()} className="flex items-center justify-end gap-2 text-end font-semibold">{a.name}<Badge code={a.code} className="size-8" /></Link>
               </div>
               <div className="mt-4 space-y-1.5">
                 <ProbBar h={p.home} d={p.draw} a={p.away} />
@@ -81,6 +84,8 @@ function Matches() {
           );
         })}
       </div>
+      <p className="mt-4 text-center text-xs text-muted-foreground">{t("clickMatch")}</p>
+      <MatchDialog fixture={open} b={b} pred={open ? predictMatch(model, open.home, open.away) : null} onClose={() => setOpen(null)} />
     </>
   );
 }
