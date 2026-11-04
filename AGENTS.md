@@ -15,3 +15,4 @@
 - Match predictions/table (`src/lib/predict.ts`), fantasy optimizer + points model (`src/lib/fantasy.ts`, `src/lib/forecast.ts`) are pure functions covered by `src/test/feds-logic.test.ts`.
 - Advanced stats (possession, passes, shots, fouls, heatmaps, distance) need a paid provider; the user declined connecting Sportmonks for now, so UI states those as unavailable.
 - UI is bilingual (ar default, RTL / en) via `src/lib/i18n.tsx`; add every new UI string to its dictionary.
+- football-data.org v4 service lives in `src/lib/footballApi.ts` as server functions reading `API_KEY` server-side; never expose that key via VITE_ env.
