@@ -86,6 +86,9 @@ export const photoUrl = (code: number) =>
   `https://resources.premierleague.com/premierleague/photos/players/110x140/p${code}.png`;
 export const money = (tenths: number) => `£${(tenths / 10).toFixed(1)}m`;
 
+export type FixtureStatEntry = { value: number; element: number };
+export type FixtureStat = { type: string; home: FixtureStatEntry[]; away: FixtureStatEntry[] };
+
 export type LiveStat = {
   id: number;
   fixture: number | null;

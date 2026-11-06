@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getBootstrap, getFixtures, getGameweekLive, getPlayerDetail } from "./fpl.functions";
+import { getBootstrap, getFixtureStats, getFixtures, getGameweekLive, getPlayerDetail } from "./fpl.functions";
 
 export const bootstrapQuery = queryOptions({
   queryKey: ["bootstrap"],
@@ -18,6 +18,13 @@ export const playerDetailQuery = (id: number) =>
     queryKey: ["player", id],
     queryFn: () => getPlayerDetail({ data: { id } }),
     staleTime: 5 * 60_000,
+  });
+
+export const fixtureStatsQuery = (fixtureId: number) =>
+  queryOptions({
+    queryKey: ["fixtureStats", fixtureId],
+    queryFn: () => getFixtureStats({ data: { fixtureId } }),
+    staleTime: 60_000,
   });
 
 export const gameweekLiveQuery = (gw: number) =>

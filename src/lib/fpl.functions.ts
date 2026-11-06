@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Bootstrap, Fixture, LiveStat, PlayerDetail } from "./types";
+import type { Bootstrap, Fixture, FixtureStat, LiveStat, PlayerDetail } from "./types";
 
 const BASE = "https://fantasy.premierleague.com/api";
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -49,6 +49,22 @@ export const getFixtures = createServerFn({ method: "GET" }).handler(async (): P
     hDiff: f.team_h_difficulty, aDiff: f.team_a_difficulty,
   }));
 });
+
+export const getFixtureStats = createServerFn({ method: "GET" })
+  .inputValidator((i: { fixtureId: number }) => z.object({ fixtureId: z.number().int().positive() }).parse(i))
+  .handler(async ({ data }): Promise<FixtureStat[]> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const d = await fplGet<any[]>(`/fixtures/`, 60_000);
+    const f = d.find((x) => x.id === data.fixtureId);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (f?.stats ?? []).map((s: any) => ({
+      type: s.identifier,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      home: (s.h ?? []).map((e: any) => ({ value: e.value, element: e.element })),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      away: (s.a ?? []).map((e: any) => ({ value: e.value, element: e.element })),
+    }));
+  });
 
 export const getPlayerDetail = createServerFn({ method: "GET" })
   .inputValidator((i: { id: number }) => z.object({ id: z.number().int().positive() }).parse(i))

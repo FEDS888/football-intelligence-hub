@@ -86,6 +86,17 @@ const dict = {
   alerts: { ar: "تنبيهات الإصابات والإيقافات", en: "Injury & suspension alerts" },
   topPredicted: { ar: "أعلى نقاط متوقعة", en: "Top predicted scorers" },
   clickMatch: { ar: "اضغط على أي ماتش لتفاصيله", en: "Click any match for full details" },
+  matchEvents: { ar: "أحداث الماتش", en: "Match events" },
+  evGoals: { ar: "أهداف", en: "Goals" },
+  evAssists: { ar: "صناعة", en: "Assists" },
+  evOwnGoals: { ar: "أهداف عكسية", en: "Own goals" },
+  evPenSaved: { ar: "بلانتيات متصدى لها", en: "Penalties saved" },
+  evPenMissed: { ar: "بلانتيات ضايعة", en: "Penalties missed" },
+  evYellow: { ar: "كروت صفراء", en: "Yellow cards" },
+  evRed: { ar: "كروت حمراء", en: "Red cards" },
+  evSaves: { ar: "تصديات", en: "Saves" },
+  evBonus: { ar: "نقاط البونص", en: "Bonus points" },
+  noEvents: { ar: "لسه مفيش أحداث مسجلة للماتش ده.", en: "No events recorded for this match yet." },
 } as const;
 
 export type DictKey = keyof typeof dict;

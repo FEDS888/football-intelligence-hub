@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { gameweekLiveQuery } from "@/lib/queries";
-import { useI18n } from "@/lib/i18n";
+import { fixtureStatsQuery, gameweekLiveQuery } from "@/lib/queries";
+import { useI18n, type DictKey } from "@/lib/i18n";
 import type { Bootstrap, Fixture, LiveStat } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge, ProbBar } from "./ui-bits";
@@ -22,10 +22,23 @@ const ROWS: Row[] = [
   { key: "red", ar: "كروت حمراء", en: "Red cards" },
 ];
 
+const EVENT_ROWS: { type: string; key: DictKey }[] = [
+  { type: "goals_scored", key: "evGoals" },
+  { type: "assists", key: "evAssists" },
+  { type: "own_goals", key: "evOwnGoals" },
+  { type: "penalties_saved", key: "evPenSaved" },
+  { type: "penalties_missed", key: "evPenMissed" },
+  { type: "yellow_cards", key: "evYellow" },
+  { type: "red_cards", key: "evRed" },
+  { type: "saves", key: "evSaves" },
+  { type: "bonus", key: "evBonus" },
+];
+
 export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | null; b: Bootstrap; pred: Prediction | null; onClose: () => void }) {
   const { t, lang, pos } = useI18n();
   const gw = fixture?.event ?? 1;
   const live = useQuery({ ...gameweekLiveQuery(gw), enabled: !!fixture?.started });
+  const fstats = useQuery({ ...fixtureStatsQuery(fixture?.id ?? 0), enabled: !!fixture?.started });
   if (!fixture) return null;
   const h = b.teams.find((x) => x.id === fixture.home)!;
   const a = b.teams.find((x) => x.id === fixture.away)!;
@@ -57,6 +70,30 @@ export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | 
           <div className="h-60 animate-pulse rounded-lg bg-secondary" />
         ) : (
           <>
+            <section className="mt-4">
+              <h3 className="mb-2 text-sm font-semibold uppercase tracking-widest text-muted-foreground">{t("matchEvents")}</h3>
+              {fstats.isLoading ? (
+                <div className="h-32 animate-pulse rounded-lg bg-secondary" />
+              ) : !fstats.data?.length ? (
+                <p className="text-xs text-muted-foreground">{t("noEvents")}</p>
+              ) : (
+                <div className="divide-y rounded-lg border text-sm">
+                  {EVENT_ROWS.map((r) => {
+                    const s = fstats.data.find((x) => x.type === r.type);
+                    if (!s || (!s.home.length && !s.away.length)) return null;
+                    const names = (list: { value: number; element: number }[]) =>
+                      list.map((e) => `${player(e.element)?.name ?? "?"}${e.value > 1 ? ` ×${e.value}` : ""}`).join("، ");
+                    return (
+                      <div key={r.type} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 py-2" dir="ltr">
+                        <span className="text-start">{names(s.home)}</span>
+                        <span className="text-center text-xs font-semibold text-muted-foreground">{t(r.key)}</span>
+                        <span className="text-end">{names(s.away)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
             <section className="mt-4 space-y-3">
               <h3 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{t("teamStats")}</h3>
               {ROWS.map((r) => {
