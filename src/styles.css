@@ -10,6 +10,7 @@
  */
 
 @theme inline {
+  --font-tech: "Orbitron", "Chakra Petch", sans-serif;
   --font-display: "Archivo", "IBM Plex Sans Arabic", sans-serif;
   --font-sans: "IBM Plex Sans Arabic", "Archivo", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -58,49 +59,50 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.16 0.025 165);
-  --foreground: oklch(0.95 0.01 120);
-  --card: oklch(0.2 0.028 165);
-  --card-foreground: oklch(0.95 0.01 120);
-  --popover: oklch(0.21 0.028 165);
-  --popover-foreground: oklch(0.95 0.01 120);
-  --primary: oklch(0.89 0.2 125);
-  --primary-foreground: oklch(0.18 0.03 165);
-  --secondary: oklch(0.26 0.03 165);
-  --secondary-foreground: oklch(0.95 0.01 120);
-  --muted: oklch(0.24 0.025 165);
-  --muted-foreground: oklch(0.68 0.03 150);
-  --accent: oklch(0.72 0.18 45);
-  --accent-foreground: oklch(0.16 0.025 165);
-  --destructive: oklch(0.65 0.21 25);
+  --radius: 0.75rem;
+  --background: oklch(0.12 0.008 260);
+  --foreground: oklch(0.96 0.005 250);
+  --card: oklch(1 0 0 / 4%);
+  --card-foreground: oklch(0.96 0.005 250);
+  --popover: oklch(0.15 0.01 260);
+  --popover-foreground: oklch(0.96 0.005 250);
+  --primary: oklch(0.88 0.22 155);
+  --primary-foreground: oklch(0.13 0.01 260);
+  --secondary: oklch(1 0 0 / 7%);
+  --secondary-foreground: oklch(0.96 0.005 250);
+  --muted: oklch(1 0 0 / 6%);
+  --muted-foreground: oklch(0.68 0.015 250);
+  --accent: oklch(0.78 0.14 230);
+  --accent-foreground: oklch(0.13 0.01 260);
+  --destructive: oklch(0.65 0.22 15);
   --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.78 0.17 150);
+  --success: oklch(0.88 0.22 155);
   --warning: oklch(0.82 0.16 80);
-  --pitch: oklch(0.32 0.08 150);
-  --pitch-line: oklch(0.95 0.01 120 / 30%);
-  --border: oklch(0.95 0.01 120 / 10%);
-  --input: oklch(0.95 0.01 120 / 14%);
-  --ring: oklch(0.89 0.2 125);
-  --chart-1: oklch(0.89 0.2 125);
-  --chart-2: oklch(0.72 0.18 45);
-  --chart-3: oklch(0.7 0.12 220);
-  --chart-4: oklch(0.78 0.17 150);
-  --chart-5: oklch(0.65 0.21 25);
-  --sidebar: oklch(0.18 0.025 165);
-  --sidebar-foreground: oklch(0.95 0.01 120);
-  --sidebar-primary: oklch(0.89 0.2 125);
-  --sidebar-primary-foreground: oklch(0.18 0.03 165);
-  --sidebar-accent: oklch(0.26 0.03 165);
-  --sidebar-accent-foreground: oklch(0.95 0.01 120);
-  --sidebar-border: oklch(0.95 0.01 120 / 10%);
-  --sidebar-ring: oklch(0.89 0.2 125);
+  --pitch: oklch(0.2 0.04 160);
+  --pitch-line: oklch(0.88 0.22 155 / 35%);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.88 0.22 155);
+  --chart-1: oklch(0.88 0.22 155);
+  --chart-2: oklch(0.78 0.14 230);
+  --chart-3: oklch(0.65 0.22 15);
+  --chart-4: oklch(0.82 0.16 80);
+  --chart-5: oklch(0.7 0.15 300);
+  --sidebar: oklch(0.14 0.01 260);
+  --sidebar-foreground: oklch(0.96 0.005 250);
+  --sidebar-primary: oklch(0.88 0.22 155);
+  --sidebar-primary-foreground: oklch(0.13 0.01 260);
+  --sidebar-accent: oklch(1 0 0 / 7%);
+  --sidebar-accent-foreground: oklch(0.96 0.005 250);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.88 0.22 155);
 
-  --gradient-hero: radial-gradient(ellipse 80% 60% at 50% -10%, oklch(0.89 0.2 125 / 18%), transparent 70%),
-    linear-gradient(180deg, oklch(0.19 0.03 165), var(--background));
-  --gradient-primary: linear-gradient(120deg, var(--primary), oklch(0.8 0.18 150));
-  --gradient-pitch: linear-gradient(180deg, oklch(0.34 0.09 150), oklch(0.28 0.08 150));
-  --shadow-glow: 0 0 0 1px oklch(0.89 0.2 125 / 25%), 0 12px 40px -12px oklch(0.89 0.2 125 / 35%);
+  --gradient-hero: radial-gradient(ellipse 60% 40% at 15% -5%, oklch(0.88 0.22 155 / 12%), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 90% 0%, oklch(0.78 0.14 230 / 12%), transparent 70%),
+    var(--background);
+  --gradient-primary: linear-gradient(120deg, var(--primary), var(--accent));
+  --gradient-pitch: radial-gradient(ellipse at center, oklch(0.24 0.05 160), oklch(0.15 0.02 200));
+  --shadow-glow: 0 0 0 1px oklch(0.88 0.22 155 / 30%), 0 12px 40px -12px oklch(0.88 0.22 155 / 45%);
 }
 
 @layer base {
@@ -140,11 +142,19 @@
   box-shadow: var(--shadow-glow);
 }
 @utility num {
-  font-family: var(--font-mono);
+  font-family: "Chakra Petch", var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 @utility grid-lines {
   background-image: linear-gradient(var(--border) 1px, transparent 1px),
     linear-gradient(90deg, var(--border) 1px, transparent 1px);
   background-size: 48px 48px;
+}
+@utility glass {
+  background: oklch(1 0 0 / 4%);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+}
+@utility glow-text {
+  text-shadow: 0 0 18px color-mix(in oklab, currentColor 55%, transparent);
 }

@@ -20,7 +20,7 @@ export function PlayerPhoto({ code, name, className }: { code: number; name: str
 
 export function Panel({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border bg-card p-5", className)}>
+    <section className={cn("rounded-2xl border bg-card p-5 backdrop-blur-md", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{title}</h2>}
