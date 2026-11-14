@@ -5,9 +5,9 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type To = "/" | "/table" | "/players" | "/coach" | "/club" | "/fantasy";
+type To = "/" | "/table" | "/players" | "/coach" | "/club" | "/fantasy" | "/nations-league";
 const MODES: { key: DictKey; icon: typeof BarChart3; links: { to: To; key: DictKey }[] }[] = [
-  { key: "modePublic", icon: BarChart3, links: [{ to: "/", key: "matches" }, { to: "/table", key: "table" }, { to: "/players", key: "players" }, { to: "/fantasy", key: "fantasy" }] },
+  { key: "modePublic", icon: BarChart3, links: [{ to: "/", key: "matches" }, { to: "/nations-league", key: "nationsLeague" }, { to: "/table", key: "table" }, { to: "/players", key: "players" }, { to: "/fantasy", key: "fantasy" }] },
   { key: "modeLab", icon: FlaskConical, links: [{ to: "/coach", key: "coach" }, { to: "/players", key: "players" }] },
   { key: "modeExec", icon: Briefcase, links: [{ to: "/club", key: "club" }] },
 ];
@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="font-tech text-lg font-black tracking-widest" dir="ltr">FEDS</span>
           </Link>
           <nav className="flex flex-1 gap-1 overflow-x-auto">
-            {MODES[mode]!.links.map((n) => (
+            {MODES[mode]?.links.map((n) => (
               <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/" }}
                 className="shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 activeProps={{ className: "bg-secondary text-primary" }}>
@@ -46,11 +46,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 md:py-12">{children}</main>
       <footer className="border-t py-6 text-center text-xs text-muted-foreground" dir="ltr">
-        FEDS — Football Elite Data Systems · {t("dataSource")}
+        FEDS — Football Elite Data Systems · {t(path.startsWith("/nations-league") ? "nationsSource" : "dataSource")}
       </footer>
       <nav className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit gap-1 rounded-2xl p-1.5 shadow-glow glass bg-background/60">
         {MODES.map((m, i) => (
-          <Link key={m.key} to={m.links[0]!.to}
+          <Link key={m.key} to={m.links[0]?.to ?? "/"}
             className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all md:px-4 md:text-sm",
               i === mode ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}>
             <m.icon className="size-4" />

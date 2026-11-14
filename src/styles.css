@@ -60,7 +60,7 @@
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.12 0.008 260);
+  --background: #07090D;
   --foreground: oklch(0.96 0.005 250);
   --card: oklch(1 0 0 / 4%);
   --card-foreground: oklch(0.96 0.005 250);
@@ -103,6 +103,8 @@
   --gradient-primary: linear-gradient(120deg, var(--primary), var(--accent));
   --gradient-pitch: radial-gradient(ellipse at center, oklch(0.24 0.05 160), oklch(0.15 0.02 200));
   --shadow-glow: 0 0 0 1px oklch(0.88 0.22 155 / 30%), 0 12px 40px -12px oklch(0.88 0.22 155 / 45%);
+  --shadow-relegation: 0 0 12px color-mix(in oklab, var(--destructive) 40%, transparent);
+  --shadow-qualification: 0 0 12px color-mix(in oklab, var(--accent) 40%, transparent);
 }
 
 @layer base {
@@ -119,7 +121,7 @@
   }
   h1, h2, h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 }
 
@@ -157,4 +159,10 @@
 }
 @utility glow-text {
   text-shadow: 0 0 18px color-mix(in oklab, currentColor 55%, transparent);
+}
+@utility shadow-relegation {
+  box-shadow: var(--shadow-relegation);
+}
+@utility shadow-qualification {
+  box-shadow: var(--shadow-qualification);
 }

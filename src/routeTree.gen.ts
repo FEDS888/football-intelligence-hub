@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ClubRouteImport } from './routes/club'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as FantasyRouteImport } from './routes/fantasy'
+import { Route as NationsLeagueRouteImport } from './routes/nations-league'
 import { Route as TableRouteImport } from './routes/table'
 import { Route as PlayersIndexRouteImport } from './routes/players.index'
 import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
@@ -37,6 +38,11 @@ const FantasyRoute = FantasyRouteImport.update({
   path: '/fantasy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NationsLeagueRoute = NationsLeagueRouteImport.update({
+  id: '/nations-league',
+  path: '/nations-league',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TableRoute = TableRouteImport.update({
   id: '/table',
   path: '/table',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
+  '/nations-league': typeof NationsLeagueRoute
   '/table': typeof TableRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/players/': typeof PlayersIndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
+  '/nations-league': typeof NationsLeagueRoute
   '/table': typeof TableRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/players': typeof PlayersIndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
+  '/nations-league': typeof NationsLeagueRoute
   '/table': typeof TableRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/players/': typeof PlayersIndexRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/club'
     | '/coach'
     | '/fantasy'
+    | '/nations-league'
     | '/table'
     | '/players/$playerId'
     | '/players/'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/club'
     | '/coach'
     | '/fantasy'
+    | '/nations-league'
     | '/table'
     | '/players/$playerId'
     | '/players'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/club'
     | '/coach'
     | '/fantasy'
+    | '/nations-league'
     | '/table'
     | '/players/$playerId'
     | '/players/'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   ClubRoute: typeof ClubRoute
   CoachRoute: typeof CoachRoute
   FantasyRoute: typeof FantasyRoute
+  NationsLeagueRoute: typeof NationsLeagueRoute
   TableRoute: typeof TableRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
   PlayersIndexRoute: typeof PlayersIndexRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FantasyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nations-league': {
+      id: '/nations-league'
+      path: '/nations-league'
+      fullPath: '/nations-league'
+      preLoaderRoute: typeof NationsLeagueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/table': {
       id: '/table'
       path: '/table'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClubRoute: ClubRoute,
   CoachRoute: CoachRoute,
   FantasyRoute: FantasyRoute,
+  NationsLeagueRoute: NationsLeagueRoute,
   TableRoute: TableRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
   PlayersIndexRoute: PlayersIndexRoute,
