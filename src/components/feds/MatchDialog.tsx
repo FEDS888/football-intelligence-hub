@@ -67,7 +67,7 @@ function Spark({ vals, tone }: { vals: number[]; tone: "primary" | "accent" }) {
   );
 }
 
-function Tip({ text }: { text?: string }) {
+function Tip({ text }: { text?: string | undefined }) {
   if (!text) return null;
   return (
     <Tooltip><TooltipTrigger asChild><button type="button" className="text-muted-foreground hover:text-primary"><Info className="size-3.5" /></button></TooltipTrigger>
@@ -77,17 +77,17 @@ function Tip({ text }: { text?: string }) {
 
 function spots(list: LiveStat[], players: (id: number) => Player | undefined, home: boolean) {
   const byPos: Record<number, LiveStat[]> = { 1: [], 2: [], 3: [], 4: [] };
-  list.filter((s) => s.minutes > 0).forEach((s) => { const p = players(s.id); if (p) byPos[p.pos].push(s); });
+  list.filter((s) => s.minutes > 0).forEach((s) => { const p = players(s.id); if (p) byPos[p.pos]!.push(s); });
   const xs = { 1: 6, 2: 18, 3: 32, 4: 44 } as Record<number, number>;
   return Object.entries(byPos).flatMap(([pos, arr]) =>
-    arr.map((s, i) => ({ s, x: home ? xs[+pos] : 100 - xs[+pos], y: ((i + 1) / (arr.length + 1)) * 64 })));
+    arr.map((s, i) => ({ s, x: home ? xs[+pos]! : 100 - xs[+pos]!, y: ((i + 1) / (arr.length + 1)) * 64 })));
 }
 
 function Pitch({ hs, as, metric, player }: { hs: LiveStat[]; as: LiveStat[]; metric: M; player: (id: number) => Player | undefined }) {
   const all = [...spots(hs, player, true).map((d) => ({ ...d, home: true })), ...spots(as, player, false).map((d) => ({ ...d, home: false }))];
   const max = Math.max(...all.map((d) => Number(d.s[metric.key]) || 0), 0.01);
   return (
-    <svg viewBox="0 0 100 64" className="w-full rounded-xl bg-pitch-field" style={{ transform: "perspective(900px) rotateX(18deg)" }}>
+    <svg viewBox="0 0 100 64" className="mb-6 w-full rounded-xl bg-pitch-field" style={{ transform: "perspective(900px) rotateX(18deg)" }}>
       <g fill="none" className="stroke-pitch-line" strokeWidth="0.3">
         <rect x="1" y="1" width="98" height="62" /><line x1="50" y1="1" x2="50" y2="63" /><circle cx="50" cy="32" r="8" />
         <rect x="1" y="16" width="14" height="32" /><rect x="85" y="16" width="14" height="32" />
@@ -100,7 +100,7 @@ function Pitch({ hs, as, metric, player }: { hs: LiveStat[]; as: LiveStat[]; met
         return (
           <g key={s.id} className="transition-all duration-500">
             <circle cx={x} cy={y} r={r} className={home ? "fill-primary/40 stroke-primary" : "fill-accent/40 stroke-accent"} strokeWidth="0.3" />
-            <text x={x} y={y + r + 2.2} textAnchor="middle" className="fill-foreground text-[1.8px]">{p?.name}{v ? ` · ${fmt(v, metric.dec)}` : ""}</text>
+            <text x={x} y={y + r + 2.2} textAnchor="middle" className="fill-foreground text-[1.5px]">{p?.name}{v ? ` · ${fmt(v, metric.dec)}` : ""}</text>
           </g>
         );
       })}
@@ -125,7 +125,7 @@ function Radar({ hv, av, labels }: { hv: number[]; av: number[]; labels: string[
 export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | null; b: Bootstrap; pred: Prediction | null; onClose: () => void }) {
   const { t, lang, pos } = useI18n();
   const [tab, setTab] = useState<"stats" | "pitch" | "players" | "ai">("stats");
-  const [metric, setMetric] = useState<M>(METRICS[0]);
+  const [metric, setMetric] = useState<M>(METRICS[0]!);
   const gw = fixture?.event ?? 1;
   const live = useQuery({ ...gameweekLiveQuery(gw), enabled: !!fixture?.started });
   const fstats = useQuery({ ...fixtureStatsQuery(fixture?.id ?? 0), enabled: !!fixture?.started });
@@ -312,7 +312,7 @@ export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | 
                   <h3 className="mb-2 self-start text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t("radarTitle")}</h3>
                   {(() => {
                     const mx = RADAR.map((k) => Math.max(sum(hs, k), sum(as, k), 0.01));
-                    return <Radar hv={RADAR.map((k, i) => sum(hs, k) / mx[i])} av={RADAR.map((k, i) => sum(as, k) / mx[i])} labels={RADAR.map((k) => big(k)[lang].split(" ")[0])} />;
+                    return <Radar hv={RADAR.map((k, i) => sum(hs, k) / mx[i]!)} av={RADAR.map((k, i) => sum(as, k) / mx[i]!)} labels={RADAR.map((k) => big(k)[lang].split(" ")[0] ?? "")} />;
                   })()}
                 </div>
                 <div className="space-y-4 rounded-2xl p-4 glass">

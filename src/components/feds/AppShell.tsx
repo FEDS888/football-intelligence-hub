@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="font-tech text-lg font-black tracking-widest" dir="ltr">FEDS</span>
           </Link>
           <nav className="flex flex-1 gap-1 overflow-x-auto">
-            {MODES[mode].links.map((n) => (
+            {MODES[mode]!.links.map((n) => (
               <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/" }}
                 className="shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 activeProps={{ className: "bg-secondary text-primary" }}>
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
       <nav className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit gap-1 rounded-2xl p-1.5 shadow-glow glass bg-background/60">
         {MODES.map((m, i) => (
-          <Link key={m.key} to={m.links[0].to}
+          <Link key={m.key} to={m.links[0]!.to}
             className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all md:px-4 md:text-sm",
               i === mode ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}>
             <m.icon className="size-4" />
