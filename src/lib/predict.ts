@@ -39,16 +39,8 @@ export function buildRatings(fixtures: Fixture[]) {
   return { ratings, avgH, avgA };
 }
 
-export function predictMatch(
-  model: ReturnType<typeof buildRatings>,
-  home: number,
-  away: number,
-): Prediction {
-  const neutral: TeamRating = { attackH: 1, defH: 1, attackA: 1, defA: 1 };
-  const h = model.ratings.get(home) ?? neutral;
-  const a = model.ratings.get(away) ?? neutral;
-  const xgH = model.avgH * h.attackH * a.defA;
-  const xgA = model.avgA * a.attackA * h.defH;
+/** Match outcome probabilities and likeliest score from the two teams' expected goals (independent Poisson). */
+export function outcomeFromXg(xgH: number, xgA: number): Prediction {
   let pH = 0, pD = 0, pA = 0, best = 0;
   let score: [number, number] = [1, 1];
   for (let i = 0; i <= 7; i++)
@@ -59,6 +51,19 @@ export function predictMatch(
     }
   const tot = pH + pD + pA;
   return { home: pH / tot, draw: pD / tot, away: pA / tot, xgH, xgA, score };
+}
+
+export function predictMatch(
+  model: ReturnType<typeof buildRatings>,
+  home: number,
+  away: number,
+): Prediction {
+  const neutral: TeamRating = { attackH: 1, defH: 1, attackA: 1, defA: 1 };
+  const h = model.ratings.get(home) ?? neutral;
+  const a = model.ratings.get(away) ?? neutral;
+  const xgH = model.avgH * h.attackH * a.defA;
+  const xgA = model.avgA * a.attackA * h.defH;
+  return outcomeFromXg(xgH, xgA);
 }
 
 export type StandingRow = { team: number; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; form: ("W" | "D" | "L")[] };
