@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
 import { Crown, Sparkles } from "lucide-react";
-import { bootstrapQuery, fixturesQuery } from "@/lib/queries";
+import { bootstrapQuery, fixturesQuery, gameweekLiveQuery } from "@/lib/queries";
 import { chipAdvice } from "@/lib/ai.functions";
 import { BUDGET, gameweekShape, optimizeSquad } from "@/lib/fantasy";
-import { buildForecasts } from "@/lib/forecast";
+import { buildForecasts, recentMinutes } from "@/lib/forecast";
 import { AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { money, type Player } from "@/lib/types";
@@ -34,7 +34,11 @@ function FantasyPage() {
   const { data: b } = useSuspenseQuery(bootstrapQuery);
   const { data: fx } = useSuspenseQuery(fixturesQuery);
   const next = b.events.find((e) => e.isNext)?.id ?? 1;
-  const fc = useMemo(() => buildForecasts(b, fx, next), [b, fx, next]);
+  // Last three finished gameweeks' minutes show who is actually playing (rotation, injury returns) -- the biggest accuracy gain.
+  const history = Array.from({ length: 3 }, (_, i) => next - 1 - i).filter((g) => g >= 1);
+  const lives = useSuspenseQueries({ queries: history.map((g) => gameweekLiveQuery(g)) });
+  const recent = useMemo(() => (history.length ? recentMinutes(lives.map((l) => l.data)) : undefined), [lives, history.length]);
+  const fc = useMemo(() => buildForecasts(b, fx, next, recent), [b, fx, next, recent]);
   const xp = (p: Player) => fc.get(p.id)?.pts ?? 0;
   const best = useMemo(() => optimizeSquad(b.players, BUDGET, (p) => fc.get(p.id)?.pts ?? 0), [b, fc]);
   const captains = useMemo(() => [...b.players].sort((x, y) => xp(y) - xp(x)).slice(0, 5), [b, fc]);
