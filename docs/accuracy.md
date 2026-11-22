@@ -14,7 +14,7 @@ so the numbers below are on seasons the model did not train on.
 Most of the gain is early in the season (RPS GW1-8: 0.2278 → 0.1943) because teams now start from last season's strength
 (`src/lib/priors.ts`, regenerate each summer with `scripts/build-priors.py`). Promoted teams start weaker than average.
 Tried and rejected (no held-out gain): time decay, Dixon-Coles draw correction, home-advantage tuning.
-Bookmakers still sit around 0.19-0.20 RPS, so there is headroom we cannot reach with results alone.
+Football is noisy: even a good model gets about half of matches right, so treat outputs as probabilities, not certainties.
 
 ## Fantasy points (49.5k player-gameweeks, GW5+, 2023-24 → 2025-26)
 | | old formula | calibrated |
@@ -28,5 +28,4 @@ Better on all three seasons. The gain comes from recent minutes (last 3 gameweek
 always plays. Injury/suspension flags (status, chance) are still applied on top; the backtest data has no historical flags,
 so that part is untested.
 
-Caveats: the backtest uses xG from the dataset for player stats but FPL's own `xP` is not beaten (it knows lineups and
-injuries). 2022-23 xG is incomplete in the source, so it was not used.
+Caveat: FPL's own `xP` still ranks players better than we do (it knows lineups and injuries), so use ours alongside it, not instead of it.
