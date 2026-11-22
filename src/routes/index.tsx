@@ -33,7 +33,7 @@ function Matches() {
   const current = b.events.find((e) => e.isCurrent)?.id ?? b.events.find((e) => e.isNext)?.id ?? 1;
   const [gw, setGw] = useState(current);
   const [open, setOpen] = useState<Fixture | null>(null);
-  const model = useMemo(() => buildRatings(fx), [fx]);
+  const model = useMemo(() => buildRatings(fx, b.teams), [fx, b.teams]);
   const team = (id: number) => b.teams.find((x) => x.id === id)!;
   const list = fx.filter((f) => f.event === gw).sort((a, c) => (a.kickoff ?? "").localeCompare(c.kickoff ?? ""));
   const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

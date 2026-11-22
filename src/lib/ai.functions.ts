@@ -93,7 +93,7 @@ export const analyzePlayer = createServerFn({ method: "POST" })
           .slice(0, 6)
           .map((x) => brief(x, b))
       : [];
-    const model = buildRatings(fx);
+    const model = buildRatings(fx, b.teams);
     const pred = oppId && next
       ? next.isHome ? predictMatch(model, p.team, oppId) : predictMatch(model, oppId, p.team)
       : null;
@@ -130,7 +130,7 @@ export const analyzeCoach = createServerFn({ method: "POST" })
       .filter((f) => !f.finished && (f.home === data.teamId || f.away === data.teamId))
       .sort((x, y) => (x.kickoff ?? "").localeCompare(y.kickoff ?? ""))[0];
     const oppId = next ? (next.home === data.teamId ? next.away : next.home) : null;
-    const model = buildRatings(fx);
+    const model = buildRatings(fx, b.teams);
     const pred = next ? predictMatch(model, next.home, next.away) : null;
     return askJSON<{
       own: { style: string; strengths: string[]; weaknesses: string[] };

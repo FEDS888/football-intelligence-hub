@@ -6,7 +6,7 @@ export type Forecast = { pts: number; opps: { team: number; home: boolean }[] };
 
 /** Points forecast for every player for a given gameweek. */
 export function buildForecasts(b: Bootstrap, fx: Fixture[], gw: number) {
-  const model = buildRatings(fx);
+  const model = buildRatings(fx, b.teams);
   const games = new Map<number, number>();
   for (const f of fx) if (f.finished) {
     games.set(f.home, (games.get(f.home) ?? 0) + 1);

@@ -38,7 +38,7 @@ function CoachPage() {
   const { data: fx } = useSuspenseQuery(fixturesQuery);
   const run = useServerFn(analyzeCoach);
   const ai = useMutation({ mutationFn: (id: number) => run({ data: { teamId: id, lang } }) });
-  const model = useMemo(() => buildRatings(fx), [fx]);
+  const model = useMemo(() => buildRatings(fx, b.teams), [fx, b.teams]);
   const table = useMemo(() => buildTable(fx, b.teams.map((x) => x.id)), [fx, b]);
   const team = b.teams.find((x) => x.id === teamId);
   const tm = (id: number) => b.teams.find((x) => x.id === id)!;
