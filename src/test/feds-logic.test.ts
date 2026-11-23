@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BUDGET, MAX_PER_TEAM, optimizeSquad, predictPoints } from "@/lib/fantasy";
 import { buildRatings, buildTable, predictMatch } from "@/lib/predict";
-import type { Fixture, Player } from "@/lib/types";
+import { recentMinutes } from "@/lib/forecast";
+import type { Fixture, LiveStat, Player } from "@/lib/types";
 
 const mk = (id: number, team: number, pos: 1 | 2 | 3 | 4, cost: number, ep: number): Player => ({
   id, code: id, name: `P${id}`, fullName: `P${id}`, team, pos, cost, totalPoints: 0, form: ep, epNext: ep, ppg: 0,
@@ -67,4 +68,33 @@ describe("points prediction", () => {
     expect(predictPoints(striker, { ...ctx, fixtures: 2 })).toBeCloseTo(2 * predictPoints(striker, ctx), 5);
   });
   it("blank gameweek predicts 0", () => expect(predictPoints(striker, { ...ctx, fixtures: 0 })).toBe(0));
+});
+
+describe("points prediction with recent minutes", () => {
+  const base = mk(998, 1, 3, 80, 5);
+  const ctx = { gamesPlayed: 10, teamXg: 1.5, oppXg: 1.2, leagueAvgXg: 1.4, fixtures: 1 };
+  const regular = { minutes: 900, xg: 3, xa: 2, form: 5 };
+  const player = { ...base, ...regular };
+  it("a regular predicts more than a player who has barely played lately", () => {
+    const playing = predictPoints(player, { ...ctx, recent: { share: 1, playedLast: true } });
+    const benched = predictPoints(player, { ...ctx, recent: { share: 0.1, playedLast: false } });
+    expect(playing).toBeGreaterThan(benched);
+    expect(playing).toBeLessThan(15);
+  });
+  it("still returns 0 for unavailable players and blank gameweeks, and doubles for two fixtures", () => {
+    const recent = { share: 1, playedLast: true };
+    expect(predictPoints({ ...player, chance: 0 }, { ...ctx, recent })).toBe(0);
+    expect(predictPoints(player, { ...ctx, fixtures: 0, recent })).toBe(0);
+    expect(predictPoints(player, { ...ctx, fixtures: 2, recent })).toBeCloseTo(2 * predictPoints(player, { ...ctx, recent }), 5);
+  });
+  it("never goes negative", () => {
+    expect(predictPoints({ ...player, form: 0, xg: 0, xa: 0 }, { ...ctx, oppXg: 4, recent: { share: 0, playedLast: false } })).toBeGreaterThanOrEqual(0);
+  });
+  it("recentMinutes: share of the last gameweeks' minutes; absent players count as 0", () => {
+    const live = (id: number, minutes: number) => ({ id, minutes }) as LiveStat;
+    const r = recentMinutes([[live(1, 90), live(2, 45)], [live(1, 90)], [live(1, 90), live(2, 90)]]);
+    expect(r.get(1)).toEqual({ share: 1, playedLast: true });
+    expect(r.get(2)?.share).toBeCloseTo(135 / 270, 8);
+    expect(r.get(3)).toBe(undefined);
+  });
 });

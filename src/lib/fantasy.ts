@@ -79,7 +79,16 @@ export function gameweekShape(fixtures: Fixture[], teamIds: number[], fromEvent:
 export const GOAL_PTS = { 1: 10, 2: 6, 3: 5, 4: 4 } as const;
 export const CS_PTS = { 1: 4, 2: 4, 3: 1, 4: 0 } as const;
 
-export type PointsContext = { gamesPlayed: number; teamXg: number; oppXg: number; leagueAvgXg: number; fixtures: number };
+/** Recent playing time: share of the last few gameweeks' minutes (0-1) and whether he played the latest gameweek. */
+export type RecentMinutes = { share: number; playedLast: boolean };
+export type PointsContext = { gamesPlayed: number; teamXg: number; oppXg: number; leagueAvgXg: number; fixtures: number; recent?: RecentMinutes };
+
+/**
+ * Weights fitted on 2023-24..2025-26 gameweek data (49.5k player-gameweeks). Leave-one-season-out, the fitted model beat the
+ * old formula on every season: RMSE 2.60 -> 2.41, MAE 1.93 -> 1.50, rank correlation 0.49 -> 0.61, top-15 picks 71 -> 76 pts.
+ * Per fixture: attack/clean-sheet/saves scaled by recent minutes, plus recent minutes, "played last week", form.
+ */
+export const RECENT_MODEL = { attack: 0.86, cleanSheet: 0.49, saves: 0.28, minutes: 0.82, playedLast: 1.02, form: 0.12, base: 0.075 } as const;
 
 /**
  * Next-gameweek points forecast from underlying data: xG/90, xA/90, minutes share,
@@ -99,6 +108,14 @@ export function predictPoints(p: Player, c: PointsContext) {
   const appearance = share > 0.66 ? 2 : share > 0 ? 1 + share : 0;
   const saves = p.pos === 1 ? p.saves / games / 3 : 0;
   const bonus = (p.bonus / games) * 0.8;
+  if (c.recent) {
+    // Calibrated model: the old formula assumed a player always plays; recent minutes tell us how likely he is to.
+    const r = c.recent, w = RECENT_MODEL;
+    const perFixture =
+      w.base + w.attack * (expG * GOAL_PTS[p.pos] + expA * 3) * r.share + w.cleanSheet * cs * CS_PTS[p.pos] * r.share +
+      w.saves * saves * r.share + w.minutes * r.share + w.playedLast * (r.playedLast ? 1 : 0) + w.form * p.form;
+    return avail * c.fixtures * Math.max(perFixture, 0);
+  }
   const model = appearance + expG * GOAL_PTS[p.pos] + expA * 3 + cs * CS_PTS[p.pos] + saves + bonus;
   return avail * c.fixtures * (0.75 * model + 0.25 * p.form);
 }

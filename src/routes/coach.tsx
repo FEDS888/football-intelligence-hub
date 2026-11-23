@@ -10,6 +10,7 @@ import { buildRatings, buildTable, predictMatch } from "@/lib/predict";
 import { useI18n } from "@/lib/i18n";
 import { Badge, BulletList, PageHeader, Panel, ProbBar, Stat } from "@/components/feds/ui-bits";
 import { TeamSelect } from "@/components/feds/TeamSelect";
+import { WhatIfSimulator } from "@/components/feds/WhatIfSimulator";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/coach")({
@@ -37,7 +38,7 @@ function CoachPage() {
   const { data: fx } = useSuspenseQuery(fixturesQuery);
   const run = useServerFn(analyzeCoach);
   const ai = useMutation({ mutationFn: (id: number) => run({ data: { teamId: id, lang } }) });
-  const model = useMemo(() => buildRatings(fx), [fx]);
+  const model = useMemo(() => buildRatings(fx, b.teams), [fx, b.teams]);
   const table = useMemo(() => buildTable(fx, b.teams.map((x) => x.id)), [fx, b]);
   const team = b.teams.find((x) => x.id === teamId);
   const tm = (id: number) => b.teams.find((x) => x.id === id)!;
@@ -101,6 +102,10 @@ function CoachPage() {
               </ul>
             </Panel>
           </div>
+
+          {next && pred && (
+            <WhatIfSimulator key={`${team.id}-${next.id}`} players={b.players} teams={b.teams} teamId={team.id} fixture={next} before={pred} />
+          )}
 
           {ai.isError && <p className="text-sm text-destructive">{(ai.error as Error).message || t("error")}</p>}
           {ai.isPending && <div className="h-64 animate-pulse rounded-xl bg-card" />}
