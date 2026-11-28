@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { getAccuracy } from "./accuracy.functions";
 import { getBootstrap, getFixtureStats, getFixtures, getGameweekLive, getPlayerDetail } from "./fpl.functions";
 
 export const bootstrapQuery = queryOptions({
@@ -33,3 +34,9 @@ export const gameweekLiveQuery = (gw: number) =>
     queryFn: () => getGameweekLive({ data: { gw } }),
     staleTime: 60_000,
   });
+
+export const accuracyQuery = queryOptions({
+  queryKey: ["accuracy"],
+  queryFn: () => getAccuracy(),
+  staleTime: 5 * 60_000,
+});

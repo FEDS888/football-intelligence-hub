@@ -5,9 +5,9 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type To = "/" | "/table" | "/players" | "/coach" | "/club" | "/fantasy" | "/nations-league";
+type To = "/" | "/table" | "/players" | "/coach" | "/club" | "/fantasy" | "/nations-league" | "/accuracy";
 const MODES: { key: DictKey; icon: typeof BarChart3; links: { to: To; key: DictKey }[] }[] = [
-  { key: "modePublic", icon: BarChart3, links: [{ to: "/", key: "matches" }, { to: "/nations-league", key: "nationsLeague" }, { to: "/table", key: "table" }, { to: "/players", key: "players" }, { to: "/fantasy", key: "fantasy" }] },
+  { key: "modePublic", icon: BarChart3, links: [{ to: "/", key: "matches" }, { to: "/nations-league", key: "nationsLeague" }, { to: "/table", key: "table" }, { to: "/players", key: "players" }, { to: "/fantasy", key: "fantasy" }, { to: "/accuracy", key: "accuracy" }] },
   { key: "modeLab", icon: FlaskConical, links: [{ to: "/coach", key: "coach" }, { to: "/players", key: "players" }] },
   { key: "modeExec", icon: Briefcase, links: [{ to: "/club", key: "club" }] },
 ];
