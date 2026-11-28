@@ -183,6 +183,22 @@ const dict = {
   wiShape: { ar: "عدد اللاعبين في أحد المراكز أكتر من المعتاد (حد أقصى 5 مدافعين و5 وسط و3 مهاجمين).", en: "Too many players in one line (max 5 defenders, 5 midfielders, 3 forwards)." },
   wiUnavailable: { ar: "غير متاح (إصابة أو إيقاف):", en: "Unavailable (injured or suspended):" },
   wiDoubtful: { ar: "مشكوك في مشاركته:", en: "Doubtful:" },
+  accuracy: { ar: "دقة FEDS", en: "FEDS Accuracy" },
+  accuracySub: { ar: "كل توقع بنسجله قبل ما الماتش يبدأ، وبعد النهاية نقارنه بالنتيجة الفعلية. ما فيش تعديل بأثر رجعي.", en: "Every forecast is logged before kickoff and compared with the real result afterwards. Nothing is edited after the fact." },
+  accNone: { ar: "التتبع لسه في بدايته. أول نتايج هتظهر هنا بعد ما تخلص أول جولة اتسجلت توقعاتها.", en: "Tracking has just started. The first results appear here once the first logged gameweek has finished." },
+  accNotReady: { ar: "تعذر تحميل بيانات الدقة حاليًا.", en: "Accuracy data could not be loaded right now." },
+  accLive: { ar: "النتايج المسجلة (حقيقية)", en: "Logged results (live)" },
+  accMatchesTracked: { ar: "ماتشات متتبعة", en: "Matches tracked" },
+  accHitRate: { ar: "نسبة إصابة النتيجة", en: "Result hit rate" },
+  accRps: { ar: "RPS (الأقل أفضل)", en: "RPS (lower is better)" },
+  accLogLoss: { ar: "Log loss (الأقل أفضل)", en: "Log loss (lower is better)" },
+  accPlayersTracked: { ar: "توقعات لاعبين متتبعة", en: "Player forecasts tracked" },
+  accMae: { ar: "متوسط خطأ النقاط", en: "Average points error" },
+  accByGw: { ar: "حسب الجولة", en: "By gameweek" },
+  accBacktest: { ar: "اختبار تاريخي (مواسم 2023-24 إلى 2025-26)", en: "Historical backtest (2023-24 to 2025-26)" },
+  accBacktestNote: { ar: "ده اختبار على بيانات قديمة، مش توقعات اتسجلت لايف. بنعرضه للمقارنة بس. كرة القدم فيها عشوائية كبيرة، فالتوقعات احتمالات مش ضمانات.", en: "This is a test on past data, not live logged forecasts, shown for reference only. Football is noisy: forecasts are probabilities, not guarantees." },
+  accBtMatches: { ar: "إصابة النتيجة (1,140 ماتش)", en: "Result hit rate (1,140 matches)" },
+  accBtPoints: { ar: "متوسط خطأ نقاط الفانتازي", en: "Fantasy points average error" },
 } as const;
 
 export type DictKey = keyof typeof dict;
