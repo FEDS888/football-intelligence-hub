@@ -8,10 +8,9 @@ import type { Bootstrap, Fixture, Player } from "./types";
 const LangSchema = z.enum(["ar", "en"]);
 const POS = ["", "GK", "DEF", "MID", "FWD"];
 
-// Direct Anthropic Messages API call (our own key, no Lovable gateway).
-// Server-side only: ANTHROPIC_API_KEY must never reach the browser.
-const AI_MODEL = process.env.AI_MODEL || "claude-sonnet-5-5";
-
+// Direct AI call with OUR OWN key (no Lovable gateway). Server-side only: keys never reach the browser.
+// Provider is picked by which key is set: GEMINI_API_KEY (free tier available) or ANTHROPIC_API_KEY.
+// Override the model with AI_MODEL.
 function extractJSON(text: string): unknown {
   const a = text.indexOf("{");
   const b = text.lastIndexOf("}");
@@ -24,26 +23,49 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
     lang === "ar"
       ? "Write every string value in clear Arabic (Modern Standard with a friendly Egyptian tone). Keep player and club names in English."
       : "Write every string value in English.";
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error("AI is not configured (missing ANTHROPIC_API_KEY on the server).");
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({
-      model: AI_MODEL,
-      max_tokens: 4096,
-      system: `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`,
-      messages: [{ role: "user", content: `${prompt}\n\nReturn a single JSON object only, no prose, no code fences.` }],
-    }),
-  });
+  const sys = `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`;
+  const user = `${prompt}\n\nReturn a single JSON object only, no prose, no code fences.`;
+  const gemini = process.env.GEMINI_API_KEY;
+  const anthropic = process.env.ANTHROPIC_API_KEY;
+  if (!gemini && !anthropic) throw new Error("AI is not configured (set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server).");
+
+  let res: Response;
+  if (gemini) {
+    const model = process.env.AI_MODEL || "gemini-2.5-flash";
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": gemini },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    });
+  } else {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": anthropic!, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({
+        model: process.env.AI_MODEL || "claude-sonnet-5-5",
+        max_tokens: 4096,
+        system: sys,
+        messages: [{ role: "user", content: user }],
+      }),
+    });
+  }
   if (!res.ok) {
     console.error("AI error", res.status, (await res.text()).slice(0, 300));
     if (res.status === 429) throw new Error("AI is busy right now, please retry in a minute.");
-    if (res.status === 402 || res.status === 401) throw new Error("AI key or credits problem.");
+    if (res.status === 401 || res.status === 402 || res.status === 403) throw new Error("AI key or credits problem.");
     throw new Error("AI analysis failed");
   }
-  const j = (await res.json()) as { content?: { type: string; text?: string }[] };
-  const text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+  const j = (await res.json()) as {
+    content?: { type: string; text?: string }[];
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  const text = gemini
+    ? (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("")
+    : (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
   return extractJSON(text) as T;
 }
 
