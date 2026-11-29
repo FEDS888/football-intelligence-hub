@@ -57,7 +57,15 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
   const send = async (): Promise<Response> => {
     let r!: Response;
     for (let attempt = 0; attempt < 4; attempt++) {
-      r = await doFetch();
+      const t0 = Date.now();
+      console.log(`AI request: attempt ${attempt + 1}`);
+      try {
+        r = await doFetch();
+      } catch (e) {
+        console.error("AI error: request failed or timed out after", Date.now() - t0, "ms:", e instanceof Error ? e.message : e);
+        throw new Error("AI request timed out, please try again.");
+      }
+      console.log(`AI response: status ${r.status} in ${Date.now() - t0}ms`);
       if (r.status !== 503 && r.status !== 429) return r;
       if (attempt < 3) await new Promise((ok) => setTimeout(ok, 2000 * (attempt + 1)));
     }
@@ -68,6 +76,7 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
     const model = (await getEnv("AI_MODEL")) || "gemini-3.8-flash";
     return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
+      signal: AbortSignal.timeout(60_000),
       headers: { "content-type": "application/json", "x-goog-api-key": gemini },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: sys }] },
@@ -78,6 +87,7 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
   } else {
     return fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
+      signal: AbortSignal.timeout(60_000),
       headers: { "content-type": "application/json", "x-api-key": anthropic!, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
         model: (await getEnv("AI_MODEL")) || "claude-sonnet-5-5",
