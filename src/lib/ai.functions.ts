@@ -46,8 +46,9 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
       : "Write every string value in English.";
   const sys = `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`;
   const user = `${prompt}\n\nReturn a single JSON object only, no prose, no code fences.`;
-  const gemini = await getEnv("GEMINI_API_KEY");
   const anthropic = await getEnv("ANTHROPIC_API_KEY");
+  // Anthropic wins when both keys are set; Gemini is used only when there is no Anthropic key.
+  const gemini = anthropic ? undefined : await getEnv("GEMINI_API_KEY");
   if (!gemini && !anthropic) {
     console.error("AI error: no GEMINI_API_KEY or ANTHROPIC_API_KEY found on the server");
     throw new Error("AI is not configured (set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server).");
