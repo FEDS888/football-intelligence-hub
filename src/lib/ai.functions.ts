@@ -53,10 +53,20 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
     throw new Error("AI is not configured (set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server).");
   }
 
-  let res: Response;
+  // Retry temporary overloads (503) / rate limits (429) a few times before giving up.
+  const send = async (): Promise<Response> => {
+    let r!: Response;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      r = await doFetch();
+      if (r.status !== 503 && r.status !== 429) return r;
+      if (attempt < 3) await new Promise((ok) => setTimeout(ok, 2000 * (attempt + 1)));
+    }
+    return r;
+  };
+  const doFetch = async (): Promise<Response> => {
   if (gemini) {
     const model = (await getEnv("AI_MODEL")) || "gemini-3.8-flash";
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": gemini },
       body: JSON.stringify({
@@ -66,7 +76,7 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
       }),
     });
   } else {
-    res = await fetch("https://api.anthropic.com/v1/messages", {
+    return fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": anthropic!, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
@@ -77,9 +87,11 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
       }),
     });
   }
+  };
+  const res = await send();
   if (!res.ok) {
     console.error("AI error", res.status, (await res.text()).slice(0, 300));
-    if (res.status === 429) throw new Error("AI is busy right now, please retry in a minute.");
+    if (res.status === 429 || res.status === 503) throw new Error("AI is busy right now, please retry in a minute.");
     if (res.status === 401 || res.status === 402 || res.status === 403) throw new Error("AI key or credits problem.");
     throw new Error("AI analysis failed");
   }
