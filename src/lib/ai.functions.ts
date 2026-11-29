@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { getBootstrap, getFixtures, getPlayerDetail } from "./fpl.functions";
 import { buildRatings, buildTable, predictMatch } from "./predict";
 import { gameweekShape } from "./fantasy";
@@ -9,31 +8,43 @@ import type { Bootstrap, Fixture, Player } from "./types";
 const LangSchema = z.enum(["ar", "en"]);
 const POS = ["", "GK", "DEF", "MID", "FWD"];
 
+// Direct Anthropic Messages API call (our own key, no Lovable gateway).
+// Server-side only: ANTHROPIC_API_KEY must never reach the browser.
+const AI_MODEL = process.env.AI_MODEL || "claude-sonnet-5-5";
+
+function extractJSON(text: string): unknown {
+  const a = text.indexOf("{");
+  const b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("AI returned no JSON");
+  return JSON.parse(text.slice(a, b + 1));
+}
+
 async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Promise<T> {
   const langLine =
     lang === "ar"
       ? "Write every string value in clear Arabic (Modern Standard with a friendly Egyptian tone). Keep player and club names in English."
       : "Write every string value in English.";
-  try {
-    const r = await generateResponse({
-      model: "openai/gpt-6-astra",
-      instructions: `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`,
-      input: [{ role: "user", content: `${prompt}\n\nReturn JSON only.` }],
-      text: { format: { type: "json_object" } },
-    });
-    let text = "";
-    for (const item of r.output ?? []) {
-      if (item.type === "message") for (const c of item.content) if (c.type === "output_text") text += c.text;
-    }
-    return JSON.parse(text) as T;
-  } catch (e) {
-    if (e instanceof GatewayError) {
-      console.error("AI gateway error", e.code, e.httpStatus);
-      if (e.httpStatus === 429) throw new Error("AI is busy right now, please retry in a minute.");
-      if (e.httpStatus === 402) throw new Error("AI credits exhausted.");
-    }
-    throw e instanceof Error ? e : new Error("AI analysis failed");
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error("AI is not configured (missing ANTHROPIC_API_KEY on the server).");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 4096,
+      system: `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`,
+      messages: [{ role: "user", content: `${prompt}\n\nReturn a single JSON object only, no prose, no code fences.` }],
+    }),
+  });
+  if (!res.ok) {
+    console.error("AI error", res.status, (await res.text()).slice(0, 300));
+    if (res.status === 429) throw new Error("AI is busy right now, please retry in a minute.");
+    if (res.status === 402 || res.status === 401) throw new Error("AI key or credits problem.");
+    throw new Error("AI analysis failed");
   }
+  const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+  const text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+  return extractJSON(text) as T;
 }
 
 const brief = (p: Player, b: Bootstrap) => ({
