@@ -21,14 +21,25 @@ function extractJSON(text: string): unknown {
 // Server env lookup. process.env is not always populated from .env in local dev, so fall back to reading .env.
 async function getEnv(name: string): Promise<string | undefined> {
   if (process.env[name]) return process.env[name];
+  const tried: string[] = [];
   try {
     const fs = await import("node:fs");
-    const m = fs.readFileSync(".env", "utf8").match(new RegExp(`^${name}=(.*)$`, "m"));
-    const v = m?.[1]?.trim().replace(/^["']|["']$/g, "");
-    return v || undefined;
-  } catch {
-    return undefined;
+    const path = await import("node:path");
+    // Try the working directory and a few likely roots (never logs the value itself).
+    const roots = [process.cwd(), path.resolve(process.cwd(), ".."), path.dirname(path.resolve(process.argv[1] ?? "."))];
+    for (const r of roots) {
+      const file = path.join(r, ".env");
+      tried.push(file);
+      if (!fs.existsSync(file)) continue;
+      const m = fs.readFileSync(file, "utf8").match(new RegExp(`^\\s*${name}\\s*=\\s*(.*?)\\s*$`, "m"));
+      const v = m?.[1]?.replace(/^["']|["']$/g, "");
+      if (v) return v;
+    }
+  } catch (e) {
+    console.error("AI error: could not read .env:", e instanceof Error ? e.message : e);
   }
+  console.error(`AI error: ${name} not found; looked in: ${tried.join(" | ") || "(nothing)"}`);
+  return undefined;
 }
 
 async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Promise<T> {
