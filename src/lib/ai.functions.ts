@@ -21,7 +21,6 @@ function extractJSON(text: string): unknown {
 // Server env lookup. process.env is not always populated from .env in local dev, so fall back to reading .env.
 async function getEnv(name: string): Promise<string | undefined> {
   if (process.env[name]) return process.env[name];
-  const tried: string[] = [];
   try {
     const fs = await import("node:fs");
     const path = await import("node:path");
@@ -29,7 +28,6 @@ async function getEnv(name: string): Promise<string | undefined> {
     const roots = [process.cwd(), path.resolve(process.cwd(), ".."), path.dirname(path.resolve(process.argv[1] ?? "."))];
     for (const r of roots) {
       const file = path.join(r, ".env");
-      tried.push(file);
       if (!fs.existsSync(file)) continue;
       const m = fs.readFileSync(file, "utf8").match(new RegExp(`^\\s*${name}\\s*=\\s*(.*?)\\s*$`, "m"));
       const v = m?.[1]?.replace(/^["']|["']$/g, "");
@@ -38,7 +36,6 @@ async function getEnv(name: string): Promise<string | undefined> {
   } catch (e) {
     console.error("AI error: could not read .env:", e instanceof Error ? e.message : e);
   }
-  console.error(`AI error: ${name} not found; looked in: ${tried.join(" | ") || "(nothing)"}`);
   return undefined;
 }
 
@@ -58,7 +55,7 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
 
   let res: Response;
   if (gemini) {
-    const model = (await getEnv("AI_MODEL")) || "gemini-2.5-flash";
+    const model = (await getEnv("AI_MODEL")) || "gemini-3.8-flash";
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": gemini },
