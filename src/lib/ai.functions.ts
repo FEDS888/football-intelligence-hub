@@ -18,6 +18,19 @@ function extractJSON(text: string): unknown {
   return JSON.parse(text.slice(a, b + 1));
 }
 
+// Server env lookup. process.env is not always populated from .env in local dev, so fall back to reading .env.
+async function getEnv(name: string): Promise<string | undefined> {
+  if (process.env[name]) return process.env[name];
+  try {
+    const fs = await import("node:fs");
+    const m = fs.readFileSync(".env", "utf8").match(new RegExp(`^${name}=(.*)$`, "m"));
+    const v = m?.[1]?.trim().replace(/^["']|["']$/g, "");
+    return v || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Promise<T> {
   const langLine =
     lang === "ar"
@@ -25,13 +38,16 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
       : "Write every string value in English.";
   const sys = `${system}\nYou are FEDS (Football Elite Data Systems), an elite football performance analyst. Ground every claim in the provided data; when you rely on general football knowledge, keep it realistic. ${langLine}`;
   const user = `${prompt}\n\nReturn a single JSON object only, no prose, no code fences.`;
-  const gemini = process.env.GEMINI_API_KEY;
-  const anthropic = process.env.ANTHROPIC_API_KEY;
-  if (!gemini && !anthropic) throw new Error("AI is not configured (set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server).");
+  const gemini = await getEnv("GEMINI_API_KEY");
+  const anthropic = await getEnv("ANTHROPIC_API_KEY");
+  if (!gemini && !anthropic) {
+    console.error("AI error: no GEMINI_API_KEY or ANTHROPIC_API_KEY found on the server");
+    throw new Error("AI is not configured (set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server).");
+  }
 
   let res: Response;
   if (gemini) {
-    const model = process.env.AI_MODEL || "gemini-2.5-flash";
+    const model = (await getEnv("AI_MODEL")) || "gemini-2.5-flash";
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": gemini },
@@ -46,7 +62,7 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": anthropic!, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: process.env.AI_MODEL || "claude-sonnet-5-5",
+        model: (await getEnv("AI_MODEL")) || "claude-sonnet-5-5",
         max_tokens: 4096,
         system: sys,
         messages: [{ role: "user", content: user }],
@@ -66,7 +82,12 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
   const text = gemini
     ? (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("")
     : (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
-  return extractJSON(text) as T;
+  try {
+    return extractJSON(text) as T;
+  } catch (e) {
+    console.error("AI error: could not parse JSON reply", text.slice(0, 200));
+    throw e;
+  }
 }
 
 const brief = (p: Player, b: Bootstrap) => ({
