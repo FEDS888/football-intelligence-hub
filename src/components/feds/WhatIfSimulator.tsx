@@ -34,7 +34,7 @@ function Outcome({ label, p, homeName, awayName }: { label: string; p: Predictio
       <div className="num mt-2 flex justify-between text-xs text-muted-foreground" dir="ltr">
         <span>{homeName} {pct(p.home)}</span><span>{pct(p.draw)}</span><span>{pct(p.away)} {awayName}</span>
       </div>
-      <p className="num mt-2 text-xs text-muted-foreground" dir="ltr">xG {p.xgH.toFixed(2)} – {p.xgA.toFixed(2)}</p>
+      <p className="num mt-2 text-xs text-muted-foreground" dir="ltr">xG {p.xgH.toFixed(2)} – {p.xgA.toFixed(2)} · 3+ {pct(p.p3H)} – {pct(p.p3A)}</p>
     </div>
   );
 }

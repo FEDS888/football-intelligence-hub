@@ -1,7 +1,7 @@
 import type { Fixture } from "./types";
 import { PRIOR_HOME_ADVANTAGE, PRIOR_RATINGS } from "./priors";
 
-export type Prediction = { home: number; draw: number; away: number; xgH: number; xgA: number; score: [number, number] };
+export type Prediction = { home: number; draw: number; away: number; xgH: number; xgA: number; score: [number, number]; /** Chance each team scores 3 or more goals. */ p3H: number; p3A: number };
 export type RatingModel = {
   /** Expected away goals for an average team; home goals = mu * homeAdv. */
   mu: number;
@@ -109,7 +109,8 @@ export function outcomeFromXg(xgH: number, xgA: number): Prediction {
       if (p > best) { best = p; score = [i, j]; }
     }
   const tot = pH + pD + pA;
-  return { home: pH / tot, draw: pD / tot, away: pA / tot, xgH, xgA, score };
+  const atLeast3 = (l: number) => 1 - poisson(0, l) - poisson(1, l) - poisson(2, l);
+  return { home: pH / tot, draw: pD / tot, away: pA / tot, xgH, xgA, score, p3H: atLeast3(xgH), p3A: atLeast3(xgA) };
 }
 
 export function predictMatch(model: RatingModel, home: number, away: number): Prediction {
