@@ -76,7 +76,7 @@ function Matches() {
                 <ProbBar h={p.home} d={p.draw} a={p.away} />
                 <div className="num flex justify-between text-xs text-muted-foreground" dir="ltr">
                   <span className="text-primary">{(p.home * 100).toFixed(0)}%</span>
-                  <span>{t("draw")} {(p.draw * 100).toFixed(0)}% · {t("likelyScore")} {p.score[0]}-{p.score[1]} · xG {p.xgH.toFixed(1)}–{p.xgA.toFixed(1)} · 3+ {(p.p3H * 100).toFixed(0)}%–{(p.p3A * 100).toFixed(0)}%</span>
+                  <span>{t("draw")} {(p.draw * 100).toFixed(0)}% · {t("likelyScore")} {p.score[0]}-{p.score[1]} · xG {p.xgH.toFixed(1)}–{p.xgA.toFixed(1)}</span>
                   <span className="text-accent">{(p.away * 100).toFixed(0)}%</span>
                 </div>
               </div>

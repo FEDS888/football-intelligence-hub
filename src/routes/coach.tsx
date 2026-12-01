@@ -90,7 +90,6 @@ function CoachPage() {
                   <div className="num mt-2 flex justify-between text-xs text-muted-foreground" dir="ltr">
                     <span>{(pred.home * 100).toFixed(0)}%</span><span>{(pred.draw * 100).toFixed(0)}%</span><span>{(pred.away * 100).toFixed(0)}%</span>
                   </div>
-                  <p className="num mt-1 text-center text-xs text-muted-foreground" dir="ltr">xG {pred.xgH.toFixed(2)} – {pred.xgA.toFixed(2)} · {t("goals3plus")} {(pred.p3H * 100).toFixed(0)}% – {(pred.p3A * 100).toFixed(0)}%</p>
                   <p className="mt-3 text-xs text-muted-foreground">{t("gameweek")} {next.event} · xG {pred.xgH.toFixed(2)} – {pred.xgA.toFixed(2)}</p>
                 </>
               ) : <p className="text-sm text-muted-foreground">—</p>}

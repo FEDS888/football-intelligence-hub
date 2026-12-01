@@ -168,10 +168,6 @@ export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | 
             <div className="mt-3">
               <div className="mb-1 text-center text-xs text-muted-foreground">{t("prediction")} · {t("likelyScore")} {pred.score[0]}-{pred.score[1]}</div>
               <ProbBar h={pred.home} d={pred.draw} a={pred.away} />
-              <div className="num mt-1 flex justify-between text-xs text-muted-foreground" dir="ltr">
-                <span>xG {pred.xgH.toFixed(2)} · 3+ {(pred.p3H * 100).toFixed(0)}%</span>
-                <span>{(pred.p3A * 100).toFixed(0)}% 3+ · xG {pred.xgA.toFixed(2)}</span>
-              </div>
             </div>
           )}
         </div>

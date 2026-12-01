@@ -76,7 +76,6 @@ const dict = {
   draw: { ar: "تعادل", en: "Draw" },
   away: { ar: "الضيف", en: "Away" },
   likelyScore: { ar: "النتيجة المتوقعة", en: "Predicted score" },
-  goals3plus: { ar: "احتمال 3+ أهداف", en: "Chance of 3+ goals" },
   ft: { ar: "انتهت", en: "FT" },
   live: { ar: "مباشر", en: "LIVE" },
   team: { ar: "الفريق", en: "Team" },
