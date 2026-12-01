@@ -40,6 +40,11 @@ const swap = (out: Player, into: Player) => baseXI.map((p) => (p === out ? into 
 const run = (newXI: Player[], side: "home" | "away" = "home") => simulateLineup({ before, side, baseXI, newXI, impacts });
 
 describe("outcomeFromXg", () => {
+  it("predicts the score as rounded xG, so a strong attack can score 3+", () => {
+    expect(outcomeFromXg(2.7, 0.8).score).toEqual([3, 1]);
+    expect(outcomeFromXg(1.2, 1.1).score).toEqual([1, 1]);
+    expect(outcomeFromXg(0.4, 3.6).score).toEqual([0, 4]);
+  });
   it("gives the chance of 3+ goals per team, rising with xG", () => {
     const p = outcomeFromXg(2.0, 0.8);
     expect(p.p3H).toBeCloseTo(0.3233, 3);

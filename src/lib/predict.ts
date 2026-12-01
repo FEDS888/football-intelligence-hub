@@ -98,15 +98,13 @@ export function buildRatings(
   return { mu, homeAdv: ha, att, def, avgH: mu * ha, avgA: mu };
 }
 
-/** Match outcome probabilities and likeliest score from the two teams' expected goals (independent Poisson). */
+/** Match outcome probabilities and predicted score from the two teams' expected goals (independent Poisson). */
 export function outcomeFromXg(xgH: number, xgA: number): Prediction {
-  let pH = 0, pD = 0, pA = 0, best = 0;
-  let score: [number, number] = [1, 1];
+  let pH = 0, pD = 0, pA = 0;
   for (let i = 0; i <= 7; i++)
     for (let j = 0; j <= 7; j++) {
       const p = poisson(i, xgH) * poisson(j, xgA);
       if (i > j) pH += p; else if (i === j) pD += p; else pA += p;
-      if (p > best) { best = p; score = [i, j]; }
     }
   const tot = pH + pD + pA;
   const atLeast3 = (l: number) => 1 - poisson(0, l) - poisson(1, l) - poisson(2, l);
