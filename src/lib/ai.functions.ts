@@ -8,7 +8,7 @@ import type { Bootstrap, Fixture, Player } from "./types";
 const LangSchema = z.enum(["ar", "en"]);
 const POS = ["", "GK", "DEF", "MID", "FWD"];
 
-// Direct AI call with OUR OWN key (no Lovable gateway). Server-side only: keys never reach the browser.
+// Direct AI call with our own key. Server-side only: keys never reach the browser.
 // Provider is picked by which key is set: GEMINI_API_KEY (free tier available) or ANTHROPIC_API_KEY.
 // Override the model with AI_MODEL.
 function extractJSON(text: string): unknown {
