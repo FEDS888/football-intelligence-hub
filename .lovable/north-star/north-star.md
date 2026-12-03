@@ -1,9 +1,0 @@
-<!-- Lovable wrote this file; it is not part of your task. Keep it, and ask the user before deleting or reverting it. -->
-
-# النجم الهادي
-
-اللاعبين والمدربين والأندية ومديري الفانتازي ياخدوا قرارات كورة بتكسب.
-
-## المقياس
-
-تقارير التحليل بالذكاء الاصطناعي اللي اتسلمت كل أسبوع
