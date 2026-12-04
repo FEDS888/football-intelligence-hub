@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Briefcase, UserSearch } from "lucide-react";
 import { bootstrapQuery } from "@/lib/queries";
 import { recommendCoach, recruitPlayers } from "@/lib/ai.functions";
 import { useI18n } from "@/lib/i18n";
+import { POS_NAME, squadNeeds, TRAITS } from "@/lib/needs";
 import { PageHeader, Panel } from "@/components/feds/ui-bits";
 import { TeamSelect } from "@/components/feds/TeamSelect";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ function ClubPage() {
   const [dna, setDna] = useState("");
   const rp = useServerFn(recruitPlayers);
   const rc = useServerFn(recommendCoach);
+  const needsList = useMemo(() => (teamId ? squadNeeds(b.players, teamId).slice(0, 2) : []), [b.players, teamId]);
   const input = () => ({ teamId: teamId!, budget, needs, dna, lang });
   const players = useMutation({ mutationFn: () => rp({ data: input() }) });
   const coaches = useMutation({ mutationFn: () => rc({ data: input() }) });
@@ -66,6 +68,35 @@ function ClubPage() {
           <Button variant="outline" disabled={!teamId || coaches.isPending} onClick={() => coaches.mutate()}><Briefcase />{coaches.isPending ? t("analyzing") : t("suggestCoach")}</Button>
         </div>
       </Panel>
+
+
+      {needsList.length > 0 && (
+        <Panel title={lang === "ar" ? "المراكز اللي محتاجها الفريق" : "Positions this club needs"} className="mb-6">
+          <p className="mb-4 text-xs text-muted-foreground">
+            {lang === "ar" ? "محسوبة من بيانات الفريق: جودة المركز مقارنة بباقي الدوري، عدد اللاعبين الأساسيين، والمصابين." : "Computed from squad data: position quality vs the league, number of regular players, and injuries."}
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {needsList.map((n) => (
+              <div key={n.pos} className="rounded-xl border bg-secondary/30 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-display text-lg font-bold">{POS_NAME[n.pos][lang]}</div>
+                  <span className="num text-xs text-muted-foreground" dir="ltr">{n.regulars}/{n.slots} {lang === "ar" ? "أساسيين" : "regulars"}{n.unavailable > 0 ? ` · ${n.unavailable} ${lang === "ar" ? "غايبين" : "out"}` : ""}</span>
+                </div>
+                <div className="my-3"><FitBar v={Math.round(n.score * 100)} /></div>
+                <p className="text-xs text-muted-foreground">
+                  {lang === "ar" ? "الخصائص المطلوبة:" : "What to look for:"}
+                </p>
+                <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm">
+                  {TRAITS[n.pos][lang].map((tr) => <li key={tr}>{tr}</li>)}
+                </ul>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => setNeeds(`${POS_NAME[n.pos][lang]}: ${TRAITS[n.pos][lang].slice(0, 2).join(", ")}`)}>
+                  {lang === "ar" ? "استخدمه في البحث" : "Use in search"}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
 
       {(players.isError || coaches.isError) && <p className="mb-4 text-sm text-destructive">{t("error")}</p>}
       {players.data && (

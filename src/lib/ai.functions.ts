@@ -8,7 +8,7 @@ import type { Bootstrap, Fixture, Player } from "./types";
 const LangSchema = z.enum(["ar", "en"]);
 const POS = ["", "GK", "DEF", "MID", "FWD"];
 
-// Direct AI call with OUR OWN key (no Lovable gateway). Server-side only: keys never reach the browser.
+// Direct AI call with our own key. Server-side only: keys never reach the browser.
 // Provider is picked by which key is set: GEMINI_API_KEY (free tier available) or ANTHROPIC_API_KEY.
 // Override the model with AI_MODEL.
 function extractJSON(text: string): unknown {
@@ -54,38 +54,23 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
     throw new Error("AI is not configured (set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server).");
   }
 
-  // Retry temporary overloads (503) / rate limits (429) a few times before giving up.
-  const send = async (): Promise<Response> => {
-    let r!: Response;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const t0 = Date.now();
-      console.log(`AI request: attempt ${attempt + 1}`);
-      try {
-        r = await doFetch();
-      } catch (e) {
-        console.error("AI error: request failed or timed out after", Date.now() - t0, "ms:", e instanceof Error ? e.message : e);
-        throw new Error("AI request timed out, please try again.");
-      }
-      console.log(`AI response: status ${r.status} in ${Date.now() - t0}ms`);
-      if (r.status !== 503 && r.status !== 429) return r;
-      if (attempt < 3) await new Promise((ok) => setTimeout(ok, 2000 * (attempt + 1)));
+  // Gemini: try the configured model, then stable aliases, when one is overloaded (503/429), missing (404) or slow.
+  const geminiModels = gemini
+    ? [...new Set([(await getEnv("AI_MODEL")) || "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"])]
+    : [];
+  const doFetch = async (model?: string): Promise<Response> => {
+    if (gemini) {
+      return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        signal: AbortSignal.timeout(30_000),
+        headers: { "content-type": "application/json", "x-goog-api-key": gemini },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sys }] },
+          contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: { responseMimeType: "application/json" },
+        }),
+      });
     }
-    return r;
-  };
-  const doFetch = async (): Promise<Response> => {
-  if (gemini) {
-    const model = (await getEnv("AI_MODEL")) || "gemini-3.8-flash";
-    return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      signal: AbortSignal.timeout(60_000),
-      headers: { "content-type": "application/json", "x-goog-api-key": gemini },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: sys }] },
-        contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { responseMimeType: "application/json" },
-      }),
-    });
-  } else {
     return fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       signal: AbortSignal.timeout(60_000),
@@ -97,7 +82,24 @@ async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Pr
         messages: [{ role: "user", content: user }],
       }),
     });
-  }
+  };
+  const send = async (): Promise<Response> => {
+    const models: (string | undefined)[] = gemini ? geminiModels : [undefined];
+    let r: Response | undefined;
+    for (let i = 0; i < models.length; i++) {
+      const t0 = Date.now();
+      console.log(`AI request: ${models[i] ?? "anthropic"}`);
+      try {
+        r = await doFetch(models[i]);
+      } catch (e) {
+        console.error("AI error: request failed or timed out after", Date.now() - t0, "ms:", e instanceof Error ? e.message : e);
+        if (i < models.length - 1) continue;
+        throw new Error("AI request timed out, please try again.");
+      }
+      console.log(`AI response: status ${r.status} in ${Date.now() - t0}ms`);
+      if (![503, 429, 404].includes(r.status) || i === models.length - 1) return r;
+    }
+    return r!;
   };
   const res = await send();
   if (!res.ok) {
