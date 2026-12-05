@@ -4,6 +4,7 @@ import { getBootstrap, getFixtures, getPlayerDetail } from "./fpl.functions";
 import { buildRatings, buildTable, predictMatch } from "./predict";
 import { gameweekShape } from "./fantasy";
 import type { Bootstrap, Fixture, Player } from "./types";
+import { AI_GUARD, RateLimiter, TtlCache, hashKey, limitMessage, visitorKey } from "./ai-guard";
 
 const LangSchema = z.enum(["ar", "en"]);
 const POS = ["", "GK", "DEF", "MID", "FWD"];
@@ -39,7 +40,30 @@ async function getEnv(name: string): Promise<string | undefined> {
   return undefined;
 }
 
+const visitorLimiter = new RateLimiter(AI_GUARD.perVisitor, AI_GUARD.windowMs);
+const globalLimiter = new RateLimiter(AI_GUARD.global, AI_GUARD.windowMs);
+const answerCache = new TtlCache<unknown>(AI_GUARD.cacheTtlMs, AI_GUARD.cacheMaxEntries);
+
+/** Public endpoint guard: saved answers are free; new paid calls count against the visitor and the server. */
 async function askJSON<T>(system: string, prompt: string, lang: "ar" | "en"): Promise<T> {
+  const cacheKey = await hashKey(`${lang}\n${system}\n${prompt}`);
+  const saved = answerCache.get(cacheKey);
+  if (saved !== undefined) return saved as T;
+
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const who = visitorKey(getRequest().headers);
+  const v = visitorLimiter.peek(who);
+  if (!v.ok) throw new Error(limitMessage(v.retryAfterMs, lang));
+  const g = globalLimiter.take("all");
+  if (!g.ok) throw new Error(limitMessage(g.retryAfterMs, lang));
+  visitorLimiter.take(who);
+
+  const out = await callModel<T>(system, prompt, lang);
+  answerCache.set(cacheKey, out);
+  return out;
+}
+
+async function callModel<T>(system: string, prompt: string, lang: "ar" | "en"): Promise<T> {
   const langLine =
     lang === "ar"
       ? "Write every string value in clear Arabic (Modern Standard with a friendly Egyptian tone). Keep player and club names in English."
