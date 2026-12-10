@@ -35,3 +35,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# npm lockfile: this project is locked with bun (bun.lock)
+package-lock.json

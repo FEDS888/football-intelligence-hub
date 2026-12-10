@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccuracyRouteImport } from './routes/accuracy'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ClubRouteImport } from './routes/club'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as FantasyRouteImport } from './routes/fantasy'
@@ -27,6 +29,16 @@ const IndexRoute = IndexRouteImport.update({
 const AccuracyRoute = AccuracyRouteImport.update({
   id: '/accuracy',
   path: '/accuracy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClubRoute = ClubRouteImport.update({
@@ -68,6 +80,8 @@ const PlayersPlayerIdRoute = PlayersPlayerIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accuracy': typeof AccuracyRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
@@ -79,6 +93,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accuracy': typeof AccuracyRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
@@ -91,6 +107,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/accuracy': typeof AccuracyRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
@@ -104,6 +122,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/accuracy'
+    | '/login'
+    | '/signup'
     | '/club'
     | '/coach'
     | '/fantasy'
@@ -115,6 +135,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/accuracy'
+    | '/login'
+    | '/signup'
     | '/club'
     | '/coach'
     | '/fantasy'
@@ -126,6 +148,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/accuracy'
+    | '/login'
+    | '/signup'
     | '/club'
     | '/coach'
     | '/fantasy'
@@ -138,6 +162,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccuracyRoute: typeof AccuracyRoute
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
   ClubRoute: typeof ClubRoute
   CoachRoute: typeof CoachRoute
   FantasyRoute: typeof FantasyRoute
@@ -161,6 +187,20 @@ declare module '@tanstack/react-router' {
       path: '/accuracy'
       fullPath: '/accuracy'
       preLoaderRoute: typeof AccuracyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/club': {
@@ -218,6 +258,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccuracyRoute: AccuracyRoute,
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
   ClubRoute: ClubRoute,
   CoachRoute: CoachRoute,
   FantasyRoute: FantasyRoute,

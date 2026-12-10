@@ -15,7 +15,7 @@ export default defineConfig(({ command }) => ({
     tsConfigPaths(),
     // Production server bundle. The hosting target is chosen with the NITRO_PRESET env var at build time
     // (e.g. cloudflare_module, vercel, netlify, node-server). Not needed in dev.
-    ...(command === "build" ? [nitro()] : []),
+     ...(command === "build" ? [nitro({ cloudflare: { wrangler: { previews: {} } as Record<string, unknown> } })] : []),
   ],
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src") },

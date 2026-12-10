@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { BarChart3, FlaskConical, Briefcase } from "lucide-react";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,28 @@ function modeFor(path: string) {
   if (path.startsWith("/club")) return 2;
   if (path.startsWith("/coach")) return 1;
   return 0;
+}
+
+// Account area of the header. Login is optional; signed-out visitors just see a "Sign in" link.
+function UserMenu() {
+  const { t } = useI18n();
+  const { user, loading, signOut } = useAuth();
+  if (loading) return null;
+  if (!user) {
+    return (
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/login">{t("signIn")}</Link>
+      </Button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <span className="hidden max-w-[10rem] truncate text-xs text-muted-foreground md:inline" dir="ltr" title={`${t("signedInAs")} ${user.email ?? ""}`}>
+        {user.email}
+      </span>
+      <Button variant="ghost" size="sm" onClick={() => void signOut()}>{t("signOut")}</Button>
+    </div>
+  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -39,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+          <UserMenu />
           <Button variant="outline" size="sm" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
             {lang === "ar" ? "English" : "العربية"}
           </Button>
