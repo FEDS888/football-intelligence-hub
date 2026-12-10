@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { mapBootstrap, mapFixtures, mapLive } from "./fpl-map";
+import { mapFplTeam, type FplTeam } from "./myteam";
 import type { Bootstrap, Fixture, FixtureStat, LiveStat, PlayerDetail } from "./types";
 
 const BASE = "https://fantasy.premierleague.com/api";
@@ -64,6 +65,29 @@ export const getPlayerDetail = createServerFn({ method: "GET" })
         event: f.event, opponent: f.is_home ? f.team_a : f.team_h, isHome: f.is_home, difficulty: f.difficulty, kickoff: f.kickoff_time,
       })),
     };
+  });
+
+/**
+ * A manager's own squad by FPL team ID (public data, no login). Uses the latest gameweek whose deadline has passed;
+ * transfers made since that deadline are private to FPL until the next deadline.
+ */
+export const getFplTeam = createServerFn({ method: "GET" })
+  .inputValidator((i: { teamId: number }) => z.object({ teamId: z.number().int().positive().max(2_000_000_000) }).parse(i))
+  .handler(async ({ data }): Promise<FplTeam> => {
+    const id = data.teamId;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const entry = await fplGet<any>(`/entry/${id}/`, 60_000).catch((e: unknown) => {
+      throw new Error(e instanceof Error && e.message.includes("404") ? "TEAM_NOT_FOUND" : "SOURCE_DOWN");
+    });
+    const gw = Number(entry.current_event);
+    if (!gw) throw new Error("NO_PICKS_YET");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [picks, history] = await Promise.all([fplGet<any>(`/entry/${id}/event/${gw}/picks/`, 60_000), fplGet<any>(`/entry/${id}/history/`, 60_000)]);
+    const revert = picks?.active_chip === "freehit" && gw > 1
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ? await fplGet<any>(`/entry/${id}/event/${gw - 1}/picks/`, 300_000).catch(() => undefined)
+      : undefined;
+    return mapFplTeam(entry, picks, history, revert);
   });
 
 export const getGameweekLive = createServerFn({ method: "GET" })

@@ -32,6 +32,27 @@ export type Database = {
         }
         Relationships: []
       }
+      my_fpl_team: {
+        Row: {
+          fpl_team_id: number
+          plan: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          fpl_team_id: number
+          plan?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          fpl_team_id?: number
+          plan?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

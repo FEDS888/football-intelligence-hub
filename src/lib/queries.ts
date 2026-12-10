@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getAccuracy } from "./accuracy.functions";
-import { getBootstrap, getFixtureStats, getFixtures, getGameweekLive, getPlayerDetail } from "./fpl.functions";
+import { getBootstrap, getFixtureStats, getFixtures, getFplTeam, getGameweekLive, getPlayerDetail } from "./fpl.functions";
 
 export const bootstrapQuery = queryOptions({
   queryKey: ["bootstrap"],
@@ -40,3 +40,11 @@ export const accuracyQuery = queryOptions({
   queryFn: () => getAccuracy(),
   staleTime: 5 * 60_000,
 });
+
+export const fplTeamQuery = (teamId: number) =>
+  queryOptions({
+    queryKey: ["fplTeam", teamId],
+    queryFn: () => getFplTeam({ data: { teamId } }),
+    staleTime: 60_000,
+    retry: false,
+  });
