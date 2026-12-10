@@ -1,5 +1,5 @@
 // "My Team": a manager's own FPL squad, edited in FEDS (subs, transfers, captain, chips) and scored with the FEDS
-// points forecast. Pure functions only; the FPL fetch lives in fpl.functions.ts and the page in routes/my-team.tsx.
+// points forecast. Pure functions only; the FPL fetch lives in fpl.functions.ts and the UI in components/feds/MyTeam.tsx (a tab of the Fantasy page).
 import type { Player } from "./types";
 
 export type Chip = "bboost" | "3xc" | "freehit" | "wildcard";

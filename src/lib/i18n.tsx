@@ -220,6 +220,7 @@ const dict = {
   signInToFavorite: { ar: "سجّل الدخول لحفظ الفرق المفضلة.", en: "Sign in to save favorite teams." },
   favoriteSaveFailed: { ar: "تعذّر حفظ المفضلة. حاول مرة أخرى.", en: "Could not save your favorite. Try again." },
   myTeam: { ar: "تشكيلتي", en: "My Team" },
+  fedsSquadTab: { ar: "تشكيلة FEDS", en: "FEDS squad" },
   myTeamSub: { ar: "هات فريقك من FPL، بدّل لاعيبة وجرّب الـ chips، وشوف هتجيب كام نقطة الجولة الجاية حسب نموذج FEDS.", en: "Import your FPL team, swap players, try chips and see how many points the FEDS model expects next gameweek." },
   fplIdLabel: { ar: "رقم فريقك في FPL (Team ID)", en: "Your FPL Team ID" },
   fplIdHelp: { ar: "افتح fantasy.premierleague.com واختار Points، والرقم اللي في اللينك بعد /entry/ هو رقم فريقك. ممكن تلصق اللينك كله.", en: "Open fantasy.premierleague.com and go to Points: the number after /entry/ in the address is your Team ID. You can paste the whole link." },
