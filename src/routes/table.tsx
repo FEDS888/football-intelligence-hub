@@ -2,7 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { bootstrapQuery, fixturesQuery } from "@/lib/queries";
 import { buildTable } from "@/lib/predict";
+import { Star } from "lucide-react";
+import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
+import { useFavoriteTeams } from "@/lib/favorites";
 import { Badge, PageHeader } from "@/components/feds/ui-bits";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +30,14 @@ function TablePage() {
   const { data: b } = useSuspenseQuery(bootstrapQuery);
   const { data: fx } = useSuspenseQuery(fixturesQuery);
   const rows = buildTable(fx, b.teams.map((x) => x.id));
+  const { canFavorite, isFavorite, toggle } = useFavoriteTeams();
+  const onStar = (code: number) => {
+    if (!canFavorite) {
+      toast.info(t("signInToFavorite"));
+      return;
+    }
+    toggle({ code, on: !isFavorite(code) }, { onError: () => toast.error(t("favoriteSaveFailed")) });
+  };
   return (
     <>
       <PageHeader eyebrow="Premier League" title={t("table")} />
@@ -36,6 +47,7 @@ function TablePage() {
             <tr className="border-b">
               <th className="p-3 text-start">#</th>
               <th className="p-3 text-start">{t("team")}</th>
+              <th className="w-10 p-3"><span className="sr-only">{t("favorites")}</span></th>
               {(["played", "won", "drawn", "lost", "gd", "pts"] as const).map((k) => <th key={k} className="p-3">{t(k)}</th>)}
               <th className="p-3">{t("form")}</th>
             </tr>
@@ -47,6 +59,13 @@ function TablePage() {
                 <tr key={r.team} className="border-b last:border-0 hover:bg-secondary/40">
                   <td className={cn("num p-3 font-bold", i < 4 ? "text-primary" : i >= 17 ? "text-destructive" : "")}>{i + 1}</td>
                   <td className="p-3"><Link to="/coach" search={{ team: tm.id }} className="flex items-center gap-2 font-semibold"><Badge code={tm.code} />{tm.name}</Link></td>
+                  <td className="p-3 text-center">
+                    <button type="button" onClick={() => onStar(tm.code)} aria-pressed={isFavorite(tm.code)}
+                      aria-label={t(isFavorite(tm.code) ? "removeFavorite" : "addFavorite")} title={t(isFavorite(tm.code) ? "removeFavorite" : "addFavorite")}
+                      className="text-muted-foreground transition-colors hover:text-primary">
+                      <Star className={cn("size-4", isFavorite(tm.code) && "fill-primary text-primary")} />
+                    </button>
+                  </td>
                   <td className="num p-3 text-center">{r.p}</td>
                   <td className="num p-3 text-center">{r.w}</td>
                   <td className="num p-3 text-center">{r.d}</td>

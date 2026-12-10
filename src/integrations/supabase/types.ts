@@ -14,7 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      favorite_teams: {
+        Row: {
+          created_at: string
+          team_code: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          team_code: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          team_code?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
