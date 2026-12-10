@@ -12,8 +12,13 @@ import { useI18n } from "@/lib/i18n";
 import { money, type Player } from "@/lib/types";
 import { BulletList, Fdr, PageHeader, Panel, PlayerPhoto, Stat } from "@/components/feds/ui-bits";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MyTeamSection } from "@/components/feds/MyTeam";
+
+type FantasyTab = "lab" | "mine";
 
 export const Route = createFileRoute("/fantasy")({
+  validateSearch: (search: Record<string, unknown>): { tab?: FantasyTab } => (search["tab"] === "mine" ? { tab: "mine" } : {}),
   head: () => ({
     meta: [
       { title: "Fantasy Lab — Best Squad, Captain & Chips | FEDS" },
@@ -31,6 +36,8 @@ export const Route = createFileRoute("/fantasy")({
 
 function FantasyPage() {
   const { t, lang, pos } = useI18n();
+  const { tab = "lab" } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { data: b } = useSuspenseQuery(bootstrapQuery);
   const { data: fx } = useSuspenseQuery(fixturesQuery);
   const next = b.events.find((e) => e.isNext)?.id ?? 1;
@@ -66,6 +73,15 @@ function FantasyPage() {
     <>
       <PageHeader eyebrow="Fantasy Lab" title={t("fantasy")}
         sub={lang === "ar" ? "أفضل تشكيلة في حدود ١٠٠ مليون، الكابتن، اختيارات مختلفة، وخطة الـ chips." : "Best £100m squad, captaincy, differentials and chip plan."} />
+      <Tabs value={tab} onValueChange={(v) => void navigate({ search: v === "mine" ? { tab: "mine" } : {}, replace: true })} dir={lang === "ar" ? "rtl" : "ltr"}>
+        <TabsList className="mb-6 h-10 gap-1 border bg-card p-1">
+          <TabsTrigger value="lab" className="px-4 data-[state=active]:bg-primary/15 data-[state=active]:text-primary">{t("fedsSquadTab")}</TabsTrigger>
+          <TabsTrigger value="mine" className="px-4 data-[state=active]:bg-primary/15 data-[state=active]:text-primary">{t("myTeam")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="mine">
+          <MyTeamSection b={b} next={next} fc={fc} />
+        </TabsContent>
+        <TabsContent value="lab">
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={t("gameweek")} value={next} />
         <Stat label={t("predicted")} value={best.expected.toFixed(1)} accent />
@@ -158,6 +174,8 @@ function FantasyPage() {
           </table>
         </div>
       </Panel>
+        </TabsContent>
+      </Tabs>
     </>
   );
 }

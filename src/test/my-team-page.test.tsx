@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { TeamEditor } from "@/routes/my-team";
+import { TeamEditor } from "@/components/feds/MyTeam";
 import { I18nProvider } from "@/lib/i18n";
 import type { FplTeam } from "@/lib/myteam";
 import type { Player } from "@/lib/types";
