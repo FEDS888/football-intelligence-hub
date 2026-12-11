@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Lock, MapPin } from "lucide-react";
+import { Lock, MapPin, Trophy } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -7,7 +7,6 @@ import { nationsMatchQuery } from "@/lib/nations.queries";
 import type { NationsMatch } from "@/lib/nations";
 import type { Prediction } from "@/lib/nations-elo";
 import { Lineups, MatchEvents, PredictionPanel } from "@/components/feds/NationsPrediction";
-import tournamentLogo from "@/assets/nations-league.png.asset.json";
 
 const METRICS: { name: string; key: DictKey; percent?: boolean }[] = [
   { name: "possessionPct", key: "possession", percent: true },
@@ -44,7 +43,7 @@ export function NationsMatchDialog({ match, prediction, onClose }: { match: Nati
       <DialogTitle className="sr-only">{match.home.name} vs {match.away.name}</DialogTitle>
       <DialogDescription className="sr-only">{t("nationsLeague")} · {t("teamStats")}</DialogDescription>
       <div className="border-b pb-5 pt-2">
-        <div className="mb-5 flex items-center justify-center gap-2 text-xs text-muted-foreground"><img src={tournamentLogo.url} alt="" className="size-8 object-contain" />{t("nationsLeague")} · {t(match.stage)}{match.group ? ` · ${t("groupLabel")} ${match.group.replace("Group ", "")}` : ""}</div>
+        <div className="mb-5 flex items-center justify-center gap-2 text-xs text-muted-foreground"><Trophy aria-hidden className="size-5 text-primary" />{t("nationsLeague")} · {t(match.stage)}{match.group ? ` · ${t("groupLabel")} ${match.group.replace("Group ", "")}` : ""}</div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center" dir="ltr">
           <div><div className="mb-2 font-tech text-xs text-primary">{match.home.short}</div><h2 className="break-words text-lg font-bold text-primary sm:text-2xl">{match.home.name}</h2></div>
           <div><div className="font-tech text-2xl font-black glow-text sm:text-4xl">{match.state === "pre" ? "VS" : `${match.hs ?? "–"} : ${match.as ?? "–"}`}</div><div className="mt-2 text-xs text-muted-foreground">{match.state === "post" ? t("ft") : match.state === "in" ? t("live") : new Date(match.date).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}</div></div>

@@ -28,7 +28,9 @@ export const getNationsTournament = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<{ groups: NationsGroup[]; matches: NationsMatch[]; errors: string[]; fetchedAt: string }> => {
     const errors: string[] = [];
     const [standings, fixtures] = await Promise.allSettled([
-      espn<{ children?: RawStanding[] }>(`https://site.web.api.espn.com/apis/v2/sports/soccer/uefa.nations/standings?season=${data.season}`),
+      // site.web.api.espn.com refuses requests from the Cloudflare Worker; site.api.espn.com serves the same table.
+      espn<{ children?: RawStanding[] }>(`https://site.api.espn.com/apis/v2/sports/soccer/uefa.nations/standings?season=${data.season}`)
+        .catch(() => espn<{ children?: RawStanding[] }>(`https://site.web.api.espn.com/apis/v2/sports/soccer/uefa.nations/standings?season=${data.season}`)),
       scoreboardYears(seasonYears(data.season)),
     ]);
     const groups = standings.status === "fulfilled" ? normalizeGroups(standings.value.children ?? []) : [];
