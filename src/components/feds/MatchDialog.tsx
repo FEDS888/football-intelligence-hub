@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge, ProbBar } from "./ui-bits";
 import type { Prediction } from "@/lib/predict";
+import { MatchShareCard, ShareImageButton } from "@/components/feds/ShareImage";
 import { cn } from "@/lib/utils";
 
 type K = keyof LiveStat;
@@ -168,6 +169,21 @@ export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | 
             <div className="mt-3">
               <div className="mb-1 text-center text-xs text-muted-foreground">{t("prediction")} · {t("likelyScore")} {pred.score[0]}-{pred.score[1]}</div>
               <ProbBar h={pred.home} d={pred.draw} a={pred.away} />
+              <div className="mt-3 flex justify-center">
+                <ShareImageButton fileName={`FEDS-${h.short}-${a.short}-GW${fixture.event}`} card={() => (
+                  <MatchShareCard
+                    m={{
+                      competition: `Premier League · ${t("gameweek")} ${fixture.event}`,
+                      when: fixture.kickoff ? new Date(fixture.kickoff).toLocaleString(lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "",
+                      home: { name: h.name, code: h.code, short: h.short },
+                      away: { name: a.name, code: a.code, short: a.short },
+                      score: fixture.finished ? [fixture.hs ?? 0, fixture.as ?? 0] : null,
+                      pred,
+                    }}
+                    labels={{ prediction: t("fedsPrediction"), draw: t("draw"), likely: t("likelyScore"), hit: t("predictionHit"), miss: t("predictionMiss"), note: t("shareNote") }}
+                  />
+                )} />
+              </div>
             </div>
           )}
         </div>

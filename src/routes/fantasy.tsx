@@ -14,6 +14,7 @@ import { BulletList, Fdr, PageHeader, Panel, PlayerPhoto, Stat } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MyTeamSection } from "@/components/feds/MyTeam";
+import { ShareImageButton, SquadShareCard } from "@/components/feds/ShareImage";
 
 type FantasyTab = "lab" | "mine";
 
@@ -87,6 +88,19 @@ function FantasyPage() {
         <Stat label={t("predicted")} value={best.expected.toFixed(1)} accent />
         <Stat label={t("cost")} value={money(best.spent)} />
         <Stat label={t("captain")} value={best.captain?.name ?? "-"} />
+      </div>
+      <div className="-mt-3 mb-6 flex justify-end">
+        <ShareImageButton fileName={`FEDS-best-XI-GW${next}`} card={() => (
+          <SquadShareCard
+            gw={next}
+            total={best.expected}
+            xi={best.xi.map((p) => {
+              const tm = b.teams.find((x) => x.id === p.team);
+              return { name: p.name, pos: p.pos, teamCode: tm?.code, short: tm?.short ?? "", pts: xp(p), captain: best.captain?.id === p.id };
+            })}
+            labels={{ title: t("bestSquad"), expected: t("predicted"), captain: t("captain"), note: t("shareNote") }}
+          />
+        )} />
       </div>
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Panel title={t("bestSquad")}>
