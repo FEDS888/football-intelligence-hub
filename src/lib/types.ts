@@ -46,6 +46,9 @@ export type Fixture = {
   minutes: number;
   hDiff: number;
   aDiff: number;
+  /** Team expected goals (sum of players' FPL xG), for finished matches when known. */
+  xgH?: number | undefined;
+  xgA?: number | undefined;
 };
 
 export type Gameweek = { id: number; name: string; deadline: string; isCurrent: boolean; isNext: boolean; finished: boolean };

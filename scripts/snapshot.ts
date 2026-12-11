@@ -8,9 +8,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { buildForecasts, recentMinutes } from "../src/lib/forecast";
 import { buildRatings, predictMatch } from "../src/lib/predict";
-import { mapBootstrap, mapFixtures, mapLive } from "../src/lib/fpl-map";
+import { mapBootstrap, mapFixtures, mapLive, teamXgByFixture } from "../src/lib/fpl-map";
 
-const MATCH_MODEL = "poisson-prior-v1";
+// v2: ratings fitted on goals blended with team xG (MODEL.goalsWeight), as on the site.
+const MATCH_MODEL = "poisson-xg-v2";
 const FANTASY_MODEL = "fantasy-recent-v1";
 const BASE = "https://fantasy.premierleague.com/api";
 const dry = process.argv.includes("--dry");
@@ -39,7 +40,13 @@ async function main() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [rawBoot, rawFx] = await Promise.all([fpl<any>("/bootstrap-static/"), fpl<any[]>("/fixtures/")]);
   const b = mapBootstrap(rawBoot);
-  const fx = mapFixtures(rawFx);
+  const plain = mapFixtures(rawFx);
+  // Same inputs as the site's getFixtures: finished matches carry team xG.
+  const gws = [...new Set(plain.filter((f) => f.finished && f.event != null).map((f) => f.event!))];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const lives = await Promise.all(gws.map((gw) => fpl<any>(`/event/${gw}/live/`).catch(() => null)));
+  const xg = teamXgByFixture(plain, lives, new Map(rawBoot.elements.map((e: { id: number; team: number }) => [e.id, e.team])));
+  const fx = plain.map((f) => (xg.has(f.id) ? { ...f, ...xg.get(f.id)! } : f));
   const firstDeadline = new Date(b.events[0]?.deadline ?? Date.now());
   const y = firstDeadline.getUTCFullYear();
   const season = `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
