@@ -36,7 +36,7 @@ export const PRIVACY: Record<"ar" | "en", { title: string; intro: string; sectio
         "تحليلات الذكاء الاصطناعي بتتعمل عند Google (Gemini) أو Anthropic، وبنبعتلهم بيانات كورة بس، مش بياناتك الشخصية.",
       ] },
       { title: "نقل البيانات برّه مصر", body: [
-        "بيانات الحسابات متخزّنة عند Supabase في ألمانيا (الاتحاد الأوروبي). لما تعمل حساب، انت موافق إن بياناتك تتخزّن عند الشركات دي برّه مصر عشان نقدر نشغّل الحساب.",
+        "بيانات الحسابات متخزّنة عند Supabase في ألمانيا (الاتحاد الأوروبي). وانت بتعمل الحساب بتعلّم على خانة موافقة صريحة إن بياناتك تتخزّن عند الشركات دي برّه مصر عشان نقدر نشغّل الحساب، وبنسجّل وقت الموافقة دي مع حسابك.",
       ] },
       { title: "بنحتفظ بالبيانات لحد إمتى", body: [
         "طول ما حسابك موجود. لما تمسح حسابك، الإيميل والفرق المفضلة والتشكيلة بيتمسحوا على طول، وممكن يفضل أثر تقني بسيط في سجلات الشركات اللي فوق لفترة قصيرة.",
@@ -82,7 +82,7 @@ export const PRIVACY: Record<"ar" | "en", { title: string; intro: string; sectio
         "AI analysis runs on Google (Gemini) or Anthropic. We send them football data only, not your personal data.",
       ] },
       { title: "Data stored outside Egypt", body: [
-        "Account data is stored by Supabase in Germany (EU). By creating an account you agree to your data being stored with these providers outside Egypt so we can run your account.",
+        "Account data is stored by Supabase in Germany (EU). When you create an account you tick a box explicitly agreeing to your data being stored with these providers outside Egypt so we can run your account, and we record the time of that consent with your account.",
       ] },
       { title: "How long we keep data", body: [
         "As long as your account exists. When you delete your account, your email, favorites and team are deleted straight away; brief technical traces may remain in the providers' logs for a short time.",

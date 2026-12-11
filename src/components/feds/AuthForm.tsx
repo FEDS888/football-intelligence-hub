@@ -6,6 +6,7 @@ import { validateLogin, validateSignup } from "@/lib/auth-validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Panel } from "@/components/feds/ui-bits";
 
 // One form for both pages. Raw provider errors are never shown (they can leak details); the user
@@ -17,6 +18,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     e.preventDefault();
     setError(null);
     setNotice(null);
-    const invalid = isSignup ? validateSignup(email, password, confirm) : validateLogin(email, password);
+    const invalid = isSignup ? validateSignup(email, password, confirm, consent) : validateLogin(email, password);
     if (invalid) {
       setError(t(invalid));
       return;
@@ -73,6 +75,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <div className="space-y-1.5">
               <Label htmlFor="auth-confirm">{t("confirmPasswordLabel")}</Label>
               <Input id="auth-confirm" type="password" dir="ltr" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+            </div>
+          )}
+          {isSignup && (
+            <div className="flex items-start gap-2">
+              <Checkbox id="auth-consent" checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
+              <Label htmlFor="auth-consent" className="text-xs font-normal leading-relaxed text-muted-foreground">
+                {t("consentText")}{" "}
+                <Link to="/privacy" target="_blank" className="text-primary hover:underline">{t("privacyPolicy")}</Link>
+              </Label>
             </div>
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
