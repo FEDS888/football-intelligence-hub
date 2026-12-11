@@ -1,4 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { useIsTeamMember } from "@/lib/team";
 import type { ReactNode } from "react";
 import { BarChart3, FlaskConical, Briefcase } from "lucide-react";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -6,9 +7,9 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type To = "/" | "/table" | "/players" | "/coach" | "/club" | "/fantasy" | "/nations-league" | "/leagues" | "/insights" | "/accuracy";
+type To = "/" | "/table" | "/players" | "/coach" | "/club" | "/fantasy" | "/nations-league" | "/leagues" | "/accuracy";
 const MODES: { key: DictKey; icon: typeof BarChart3; links: { to: To; key: DictKey }[] }[] = [
-  { key: "modePublic", icon: BarChart3, links: [{ to: "/", key: "matches" }, { to: "/nations-league", key: "nationsLeague" }, { to: "/leagues", key: "leagues" }, { to: "/table", key: "table" }, { to: "/players", key: "players" }, { to: "/fantasy", key: "fantasy" }, { to: "/insights", key: "insights" }, { to: "/accuracy", key: "accuracy" }] },
+  { key: "modePublic", icon: BarChart3, links: [{ to: "/", key: "matches" }, { to: "/nations-league", key: "nationsLeague" }, { to: "/leagues", key: "leagues" }, { to: "/table", key: "table" }, { to: "/players", key: "players" }, { to: "/fantasy", key: "fantasy" }, { to: "/accuracy", key: "accuracy" }] },
   { key: "modeLab", icon: FlaskConical, links: [{ to: "/coach", key: "coach" }, { to: "/players", key: "players" }] },
   { key: "modeExec", icon: Briefcase, links: [{ to: "/club", key: "club" }] },
 ];
@@ -23,6 +24,7 @@ function modeFor(path: string) {
 function UserMenu() {
   const { t } = useI18n();
   const { user, loading, signOut } = useAuth();
+  const { isMember } = useIsTeamMember();
   if (loading) return null;
   if (!user) {
     return (
@@ -33,6 +35,7 @@ function UserMenu() {
   }
   return (
     <div className="flex items-center gap-2">
+      {isMember && <Button asChild variant="ghost" size="sm"><Link to="/studio">{t("studio")}</Link></Button>}
       <Link to="/account" className="hidden max-w-[10rem] truncate text-xs text-muted-foreground hover:text-foreground md:inline" dir="ltr" title={`${t("signedInAs")} ${user.email ?? ""}`}>
         {user.email}
       </Link>

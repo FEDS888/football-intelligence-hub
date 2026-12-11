@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Share2 } from "lucide-react";
 import { ClubBadge, PlayerKit } from "@/components/feds/Kit";
 import { Button } from "@/components/ui/button";
@@ -124,61 +124,74 @@ export function SquadShareCard({ gw, xi, total, labels }: { gw: number; xi: Shar
   );
 }
 
+/** Draws a card off-screen and returns it as a PNG. */
+export async function cardToPng(card: ReactElement): Promise<Blob> {
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(card));
+    const svg = host.querySelector("svg");
+    if (!svg) throw new Error("card not rendered");
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    canvas.getContext("2d")!.drawImage(img, 0, 0, W, H);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+    if (!blob) throw new Error("png failed");
+    return blob;
+  } finally {
+    root.unmount();
+    host.remove();
+  }
+}
+
+/** Shares the files (phones) or downloads them one by one (computers). */
+export async function shareOrDownload(files: File[]) {
+  if (navigator.canShare?.({ files })) {
+    await navigator.share({ files }).catch(() => {});
+    return;
+  }
+  for (const file of files) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 /** Turns the given SVG card into a PNG and shares it (phones) or downloads it (computers). */
 export function ShareImageButton({ card, fileName, size = "sm" }: { card: () => ReactElement; fileName: string; size?: "sm" | "default" }) {
   const { t } = useI18n();
-  const host = useRef<HTMLDivElement | null>(null);
-  const [node, setNode] = useState<ReactElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-
   const make = async () => {
     setBusy(true);
     setFailed(false);
     try {
-      flushSync(() => setNode(card()));
-      const svg = host.current?.querySelector("svg");
-      if (!svg) throw new Error("card not rendered");
-      const xml = new XMLSerializer().serializeToString(svg);
-      const img = new Image();
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-      await img.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = W;
-      canvas.height = H;
-      canvas.getContext("2d")!.drawImage(img, 0, 0, W, H);
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-      if (!blob) throw new Error("png failed");
-      const file = new File([blob], `${fileName}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] }).catch(() => {});
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-      }
+      const blob = await cardToPng(card());
+      await shareOrDownload([new File([blob], `${fileName}.png`, { type: "image/png" })]);
     } catch (e) {
       console.error("[share] image failed", e);
       setFailed(true);
     } finally {
-      setNode(null);
       setBusy(false);
     }
   };
-
   return (
     <>
-      <Button type="button" variant="outline" size={size} onClick={() => void make()} disabled={busy} title={failed ? t("shareFailed") : undefined}>
+      <Button type="button" variant="outline" size={size} onClick={() => void make()} disabled={busy}>
         <Share2 />{busy ? t("shareMaking") : t("shareImage")}
       </Button>
       {failed && <span role="alert" className="text-xs text-destructive">{t("shareFailed")}</span>}
-      {node && typeof document !== "undefined" && createPortal(
-        <div ref={host} aria-hidden style={{ position: "fixed", left: -10000, top: 0, width: W, height: H, pointerEvents: "none" }}>{node}</div>,
-        document.body,
-      )}
     </>
   );
 }
