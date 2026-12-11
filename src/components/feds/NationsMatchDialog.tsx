@@ -7,6 +7,7 @@ import { nationsMatchQuery } from "@/lib/nations.queries";
 import type { NationsMatch } from "@/lib/nations";
 import type { Prediction } from "@/lib/nations-elo";
 import { Lineups, MatchEvents, PredictionPanel } from "@/components/feds/NationsPrediction";
+import { MatchShareCard, ShareImageButton } from "@/components/feds/ShareImage";
 
 const METRICS: { name: string; key: DictKey; percent?: boolean }[] = [
   { name: "possessionPct", key: "possession", percent: true },
@@ -50,6 +51,23 @@ export function NationsMatchDialog({ match, prediction, onClose }: { match: Nati
           <div><div className="mb-2 font-tech text-xs text-accent">{match.away.short}</div><h2 className="break-words text-lg font-bold text-accent sm:text-2xl">{match.away.name}</h2></div>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>{new Date(match.date).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}</span><span className="flex items-center gap-1"><MapPin className="size-3" />{match.stadium ?? t("stadiumUnknown")}</span></div>
+        {prediction && (
+          <div className="mt-4 flex justify-center">
+            <ShareImageButton fileName={`FEDS-${match.home.short}-${match.away.short}`} card={() => (
+              <MatchShareCard
+                m={{
+                  competition: `UEFA Nations League · ${t(match.stage)}`,
+                  when: new Date(match.date).toLocaleString(lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+                  home: { name: match.home.name, short: match.home.short },
+                  away: { name: match.away.name, short: match.away.short },
+                  score: match.state === "post" && match.hs != null && match.as != null ? [Number(match.hs), Number(match.as)] : null,
+                  pred: prediction,
+                }}
+                labels={{ prediction: t("fedsPrediction"), draw: t("draw"), likely: t("likelyScore"), hit: t("predictionHit"), miss: t("predictionMiss"), note: t("shareNote") }}
+              />
+            )} />
+          </div>
+        )}
       </div>
       <Tabs defaultValue={match.state === "pre" ? "prediction" : "stats"} dir={lang === "ar" ? "rtl" : "ltr"}>
         <TabsList className="mb-4 h-auto w-full flex-wrap justify-start gap-1 bg-transparent">
