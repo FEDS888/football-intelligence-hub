@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AccuracyRouteImport } from './routes/accuracy'
 import { Route as ClubRouteImport } from './routes/club'
 import { Route as CoachRouteImport } from './routes/coach'
@@ -17,6 +18,7 @@ import { Route as FantasyRouteImport } from './routes/fantasy'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyTeamRouteImport } from './routes/my-team'
 import { Route as NationsLeagueRouteImport } from './routes/nations-league'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TableRouteImport } from './routes/table'
 import { Route as PlayersIndexRouteImport } from './routes/players.index'
@@ -25,6 +27,11 @@ import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccuracyRoute = AccuracyRouteImport.update({
@@ -62,6 +69,11 @@ const NationsLeagueRoute = NationsLeagueRouteImport.update({
   path: '/nations-league',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -85,6 +97,7 @@ const PlayersPlayerIdRoute = PlayersPlayerIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/accuracy': typeof AccuracyRoute
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
@@ -92,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/my-team': typeof MyTeamRoute
   '/nations-league': typeof NationsLeagueRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/table': typeof TableRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -99,6 +113,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/accuracy': typeof AccuracyRoute
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
@@ -106,6 +121,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/my-team': typeof MyTeamRoute
   '/nations-league': typeof NationsLeagueRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/table': typeof TableRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -114,6 +130,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/accuracy': typeof AccuracyRoute
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
@@ -121,6 +138,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/my-team': typeof MyTeamRoute
   '/nations-league': typeof NationsLeagueRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/table': typeof TableRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -130,6 +148,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/accuracy'
     | '/club'
     | '/coach'
@@ -137,6 +156,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-team'
     | '/nations-league'
+    | '/privacy'
     | '/signup'
     | '/table'
     | '/players/$playerId'
@@ -144,6 +164,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/accuracy'
     | '/club'
     | '/coach'
@@ -151,6 +172,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-team'
     | '/nations-league'
+    | '/privacy'
     | '/signup'
     | '/table'
     | '/players/$playerId'
@@ -158,6 +180,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/accuracy'
     | '/club'
     | '/coach'
@@ -165,6 +188,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-team'
     | '/nations-league'
+    | '/privacy'
     | '/signup'
     | '/table'
     | '/players/$playerId'
@@ -173,6 +197,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   AccuracyRoute: typeof AccuracyRoute
   ClubRoute: typeof ClubRoute
   CoachRoute: typeof CoachRoute
@@ -180,6 +205,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MyTeamRoute: typeof MyTeamRoute
   NationsLeagueRoute: typeof NationsLeagueRoute
+  PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
   TableRoute: typeof TableRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
@@ -193,6 +219,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accuracy': {
@@ -244,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NationsLeagueRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -277,6 +317,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   AccuracyRoute: AccuracyRoute,
   ClubRoute: ClubRoute,
   CoachRoute: CoachRoute,
@@ -284,6 +325,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MyTeamRoute: MyTeamRoute,
   NationsLeagueRoute: NationsLeagueRoute,
+  PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,
   TableRoute: TableRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
