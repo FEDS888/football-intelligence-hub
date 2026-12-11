@@ -69,8 +69,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 md:py-12">{children}</main>
-      <footer className="border-t py-6 text-center text-xs text-muted-foreground" dir="ltr">
-        FEDS — Football Elite Data Systems · {t(path.startsWith("/nations-league") ? "nationsSource" : "dataSource")}
+      <footer className="border-t py-6 text-center text-xs text-muted-foreground">
+        <div dir="ltr">FEDS — Football Elite Data Systems · {t(path.startsWith("/nations-league") ? "nationsSource" : "dataSource")}</div>
+        <p className="mx-auto mt-2 max-w-3xl px-4 leading-relaxed">{t("legalNotice")}</p>
       </footer>
       <nav className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit gap-1 rounded-2xl p-1.5 shadow-glow glass bg-background/60">
         {MODES.map((m, i) => (
