@@ -39,3 +39,35 @@ export const mapLive = (d: any): LiveStat[] =>
     };
   });
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Team expected goals per finished fixture, summed from players' FPL xG in the gameweek live data.
+ * A player's xG is credited to his current club's side of the fixture; in a double gameweek it is split evenly
+ * across his fixtures. Players whose club is not in the fixture (moved clubs since) are skipped.
+ */
+export function teamXgByFixture(
+  fixtures: { id: number; home: number; away: number; finished: boolean }[],
+  liveByGw: any[],
+  teamOfPlayer: Map<number, number>,
+): Map<number, { xgH: number; xgA: number }> {
+  const byId = new Map(fixtures.filter((f) => f.finished).map((f) => [f.id, f]));
+  const out = new Map<number, { xgH: number; xgA: number }>();
+  for (const live of liveByGw) {
+    for (const e of live?.elements ?? []) {
+      const xg = Number(e.stats?.expected_goals ?? 0);
+      if (!xg) continue;
+      const fx = [...new Set<number>((e.explain ?? []).map((x: any) => Number(x.fixture)))].filter((id) => byId.has(id));
+      const team = teamOfPlayer.get(Number(e.id));
+      for (const id of fx) {
+        const f = byId.get(id)!;
+        if (team !== f.home && team !== f.away) continue;
+        const cur = out.get(id) ?? { xgH: 0, xgA: 0 };
+        if (team === f.home) cur.xgH += xg / fx.length; else cur.xgA += xg / fx.length;
+        out.set(id, cur);
+      }
+    }
+  }
+  return out;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */

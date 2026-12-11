@@ -2,6 +2,7 @@
 
 Usage: python scripts/build-priors.py <path to vaastav/Fantasy-Premier-League/data> <season, e.g. 2025-26>
 Data: https://github.com/vaastav/Fantasy-Premier-League (MIT). Needs pandas + numpy.
+Goals are blended with expected goals (xG) exactly as in buildRatings (MODEL.goalsWeight in src/lib/predict.ts).
 Teams are keyed by NAME because FPL team ids change between seasons.
 """
 import sys, json, numpy as np, pandas as pd
@@ -10,11 +11,15 @@ root, season = sys.argv[1], sys.argv[2]
 f = pd.read_csv(f"{root}/{season}/fixtures.csv")
 t = pd.read_csv(f"{root}/{season}/teams.csv", usecols=["id", "name"])
 names = dict(zip(t.id, t.name))
-f = f[f.finished == True]
+f = f[f.finished == True].copy()
+W = 0.4  # MODEL.goalsWeight: share of actual goals; the rest is team xG summed from players' expected_goals
+g = pd.read_csv(f"{root}/{season}/gws/merged_gw.csv", usecols=["fixture", "was_home", "expected_goals"], encoding="latin-1")
+xg = g.groupby(["fixture", "was_home"]).expected_goals.sum().unstack()
+f["xh"] = f.id.map(xg[True]).fillna(f.team_h_score); f["xa"] = f.id.map(xg[False]).fillna(f.team_a_score)
 teams = sorted(names.values())
 ix = {n: i for i, n in enumerate(teams)}
 ih = f.team_h.map(names).map(ix).values; ia = f.team_a.map(names).map(ix).values
-gh = f.team_h_score.values.astype(float); ga = f.team_a_score.values.astype(float)
+gh = W * f.team_h_score.values + (1 - W) * f.xh.values; ga = W * f.team_a_score.values + (1 - W) * f.xa.values
 n = len(teams); K = 3.0; Kg = 20.0  # global rates shrunk toward 1.25 goals / x1.2 home edge, as in fitPoisson
 mu = (ga.sum() + Kg * 1.25) / (len(ga) + Kg)
 ha = ((gh.sum() + Kg * 1.25 * 1.2) / (len(gh) + Kg)) / mu

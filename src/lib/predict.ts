@@ -27,7 +27,17 @@ export const MODEL = {
   homeAdv0: 1.2,
   Kg: 20,
   iterations: 25,
+  /**
+   * Ratings are fitted on a blend of actual goals and expected goals (xG): goalsWeight × goals + (1 − goalsWeight) × xG.
+   * xG is less noisy than goals. Chosen on 2023-24, then checked on 2024-25 and 2025-26 (760 matches the weight
+   * was not tuned on): RPS 0.2067 → 0.2037, log loss 1.0099 → 1.0018, right result 50.3% → 51.7%. See docs/accuracy.md.
+   */
+  goalsWeight: 0.4,
 } as const;
+
+/** Observed scoring used to fit ratings: goals blended with xG when the match has it. */
+const obsH = (f: Fixture) => (f.xgH != null ? MODEL.goalsWeight * f.hs! + (1 - MODEL.goalsWeight) * f.xgH : f.hs!);
+const obsA = (f: Fixture) => (f.xgA != null ? MODEL.goalsWeight * f.as! + (1 - MODEL.goalsWeight) * f.xgA : f.as!);
 
 const poisson = (k: number, l: number) => {
   let f = 1;
@@ -62,8 +72,8 @@ export function buildRatings(
 
   const { K, Kg } = MODEL;
   const n = done.length;
-  const gh = done.reduce((s, f) => s + f.hs!, 0);
-  const ga = done.reduce((s, f) => s + f.as!, 0);
+  const gh = done.reduce((s, f) => s + obsH(f), 0);
+  const ga = done.reduce((s, f) => s + obsA(f), 0);
   const mu = (ga + Kg * MODEL.mu0) / (n + Kg);
   const homeAdv0 = usePrior ? priorHomeAdv : MODEL.homeAdv0;
   const ha = (gh + Kg * MODEL.mu0 * homeAdv0) / (n + Kg) / mu;
@@ -76,8 +86,8 @@ export function buildRatings(
     for (const id of list) {
       let num = K * mu * pa.get(id)!, den = K * mu;
       for (const f of done) {
-        if (f.home === id) { num += f.hs!; den += mu * ha * def.get(f.away)!; }
-        if (f.away === id) { num += f.as!; den += mu * def.get(f.home)!; }
+        if (f.home === id) { num += obsH(f); den += mu * ha * def.get(f.away)!; }
+        if (f.away === id) { num += obsA(f); den += mu * def.get(f.home)!; }
       }
       nextAtt.set(id, num / den);
     }
@@ -87,8 +97,8 @@ export function buildRatings(
     for (const id of list) {
       let num = K * mu * pd.get(id)!, den = K * mu;
       for (const f of done) {
-        if (f.home === id) { num += f.as!; den += mu * att.get(f.away)!; }
-        if (f.away === id) { num += f.hs!; den += mu * ha * att.get(f.home)!; }
+        if (f.home === id) { num += obsA(f); den += mu * att.get(f.away)!; }
+        if (f.away === id) { num += obsH(f); den += mu * ha * att.get(f.home)!; }
       }
       nextDef.set(id, num / den);
     }

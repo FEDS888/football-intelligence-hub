@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { mapBootstrap, mapFixtures, mapLive } from "./fpl-map";
+import { mapBootstrap, mapFixtures, mapLive, teamXgByFixture } from "./fpl-map";
 import { mapFplTeam, type FplTeam } from "./myteam";
 import type { Bootstrap, Fixture, FixtureStat, LiveStat, PlayerDetail } from "./types";
 
@@ -24,10 +24,27 @@ export const getBootstrap = createServerFn({ method: "GET" }).handler(async (): 
   mapBootstrap(await fplGet<any>("/bootstrap-static/", 300_000)),
 );
 
-export const getFixtures = createServerFn({ method: "GET" }).handler(async (): Promise<Fixture[]> =>
+export const getFixtures = createServerFn({ method: "GET" }).handler(async (): Promise<Fixture[]> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  mapFixtures(await fplGet<any[]>("/fixtures/", 60_000)),
-);
+  const fixtures = mapFixtures(await fplGet<any[]>("/fixtures/", 60_000));
+  // Team xG for finished matches feeds the match model (see MODEL.goalsWeight). If FPL fails, ratings fall back to goals.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const boot = await fplGet<any>("/bootstrap-static/", 300_000);
+    const teamOf = new Map<number, number>(boot.elements.map((e: { id: number; team: number }) => [e.id, e.team]));
+    const gws = [...new Set(fixtures.filter((f) => f.finished && f.event != null).map((f) => f.event!))];
+    const live = await Promise.all(gws.map((gw) => {
+      const allDone = fixtures.filter((f) => f.event === gw).every((f) => f.finished);
+      // Finished gameweeks don't change: keep them for 6 hours.
+      return fplGet(`/event/${gw}/live/`, allDone ? 21_600_000 : 120_000).catch(() => null);
+    }));
+    const xg = teamXgByFixture(fixtures, live, teamOf);
+    return fixtures.map((f) => (xg.has(f.id) ? { ...f, ...xg.get(f.id)! } : f));
+  } catch (error) {
+    console.error("[fpl] team xG unavailable", error);
+    return fixtures;
+  }
+});
 
 export const getFixtureStats = createServerFn({ method: "GET" })
   .inputValidator((i: { fixtureId: number }) => z.object({ fixtureId: z.number().int().positive() }).parse(i))
