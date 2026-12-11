@@ -36,4 +36,10 @@ describe("App routing", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect((thrown as any)?.options).toMatchObject({ to: "/fantasy", search: { tab: "mine" } });
   });
+
+  it("matches the leagues pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/leagues").at(-1)?.routeId).toBe("/leagues/");
+    expect(router.matchRoutes("/leagues/laliga").at(-1)?.routeId).toBe("/leagues/$league");
+  });
 });
