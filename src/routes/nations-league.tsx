@@ -11,7 +11,6 @@ import { PredictionBar } from "@/components/feds/NationsPrediction";
 import { filterMatches, type NationsLeague, type NationsStage, type NationsMatch, type NationsZone } from "@/lib/nations";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import tournamentLogo from "@/assets/nations-league.png.asset.json";
 
 export const Route = createFileRoute("/nations-league")({
   head: () => ({ meta: [
@@ -55,7 +54,7 @@ function NationsTournament() {
     <header className="mb-7 border-b pb-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-          <img src={tournamentLogo.url} alt={t("nationsLeague")} className="size-16 shrink-0 object-contain sm:size-24" />
+          <Trophy aria-hidden className="size-14 shrink-0 rounded-xl border bg-card p-3 text-primary sm:size-20 sm:p-4" />
           <div className="min-w-0"><p className="mb-2 font-tech text-xs text-accent">UEFA · {season}/{String(season + 1).slice(2)}</p><h1 className="text-2xl font-extrabold sm:text-4xl">{t("nationsLeague")}</h1><p className="mt-2 text-xs text-muted-foreground">{t("nationsSource")}</p></div>
         </div>
         <Button variant="outline" size="icon" aria-label={t("refreshData")} title={t("refreshData")} disabled={isFetching} onClick={() => refetch()}><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button>
@@ -83,7 +82,7 @@ function NationsTournament() {
     <section aria-label={t("tournamentMatches")}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">{t("tournamentMatches")} <span className="num ms-2 text-sm text-muted-foreground">{matches.length}</span></h2><Select value={date} onValueChange={setDate}><SelectTrigger aria-label={t("matchdayLabel")} className="w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("all")}</SelectItem>{dates.map((d) => <SelectItem key={d} value={d}>{new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}</SelectItem>)}</SelectContent></Select></div>
       <div className="grid gap-3 md:grid-cols-2">{matches.map((m) => <Button key={m.id} variant="ghost" onClick={() => setMatch(m)} aria-label={`${m.home.name} vs ${m.away.name}`} className="block h-auto w-full whitespace-normal rounded-lg border bg-card p-4 text-start hover:bg-secondary">
-        <div className="mb-4 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-2"><img src={tournamentLogo.url} alt="" className="size-6 object-contain" />{t(m.stage)}{m.group ? ` · ${m.group.replace("Group ", "")}` : ""}</span><span className={m.state === "in" ? "text-primary" : ""}>{m.state === "post" ? t("ft") : m.state === "in" ? `● ${t("live")}` : fmt.format(new Date(m.date))}</span></div>
+        <div className="mb-4 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Trophy aria-hidden className="size-4 text-primary" />{t(m.stage)}{m.group ? ` · ${m.group.replace("Group ", "")}` : ""}</span><span className={m.state === "in" ? "text-primary" : ""}>{m.state === "post" ? t("ft") : m.state === "in" ? `● ${t("live")}` : fmt.format(new Date(m.date))}</span></div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" dir="ltr"><span className="min-w-0 font-bold"><span className="mb-1 block font-tech text-[10px] text-primary">{m.home.short}</span>{m.home.name}</span><span className="num rounded-md bg-secondary px-3 py-2 text-2xl font-bold">{m.state === "pre" ? "VS" : `${m.hs ?? "–"} – ${m.as ?? "–"}`}</span><span className="min-w-0 text-end font-bold"><span className="mb-1 block font-tech text-[10px] text-accent">{m.away.short}</span>{m.away.name}</span></div>
         {predictions.get(m.id) && <PredictionBar p={predictions.get(m.id)!} match={m} compact />}
         <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><MapPin className="size-3 shrink-0" />{m.stadium ?? t("stadiumUnknown")}</span><ArrowUpRight className="size-4 shrink-0 text-primary" /></div>
