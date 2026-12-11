@@ -32,3 +32,12 @@ describe("auth validation", () => {
     expect(validateSignup("fan@example.com", "longenough1", "longenough2")).toBe("passwordMismatch");
   });
 });
+
+describe("sign-up consent", () => {
+  it("requires the privacy consent box when the form asks for it", () => {
+    expect(validateSignup("fan@example.com", "longenough1", "longenough1", false)).toBe("consentRequired");
+    expect(validateSignup("fan@example.com", "longenough1", "longenough1", true)).toBeNull();
+    // Other problems are reported first.
+    expect(validateSignup("bad", "longenough1", "longenough1", false)).toBe("emailInvalid");
+  });
+});

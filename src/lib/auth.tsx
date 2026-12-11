@@ -1,3 +1,4 @@
+import { PRIVACY_UPDATED } from "@/lib/privacy-content";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -73,7 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const { data, error } = await supabase.auth.signUp({
             email: normalizeEmail(email),
             password,
-            options: { emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined },
+            options: {
+              ...(typeof window !== "undefined" ? { emailRedirectTo: window.location.origin } : {}),
+              // Record of the consent given on the sign-up form (privacy policy + storage outside Egypt).
+              data: { privacy_consent_at: new Date().toISOString(), privacy_policy_version: PRIVACY_UPDATED },
+            },
           });
           if (error) return { error: error.message, needsConfirm: false };
           // No session back means the project requires the user to confirm their email first.
