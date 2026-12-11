@@ -4,6 +4,7 @@ import { filterMatches, groupLeague, normalizeGroups, normalizeMatches, normaliz
 describe("Nations League", () => {
   it("maps all four leagues from group names", () => {
     expect(["Group A1", "Group B4", "Group C3", "Group D2"].map(groupLeague)).toEqual(["A", "B", "C", "D"]);
+    expect(groupLeague("LEAGUE C - GROUP 3")).toBe("C");
     expect(groupLeague("Final")).toBeNull();
   });
   it("marks League A top two as quarter-final qualification, never promotion", () => {

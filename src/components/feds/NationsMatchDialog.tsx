@@ -5,6 +5,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { nationsMatchQuery } from "@/lib/nations.queries";
 import type { NationsMatch } from "@/lib/nations";
+import type { Prediction } from "@/lib/nations-elo";
+import { Lineups, MatchEvents, PredictionPanel } from "@/components/feds/NationsPrediction";
 import tournamentLogo from "@/assets/nations-league.png.asset.json";
 
 const METRICS: { name: string; key: DictKey; percent?: boolean }[] = [
@@ -30,7 +32,7 @@ function MissingMetric({ metric }: { metric: DictKey }) {
   </div>;
 }
 
-export function NationsMatchDialog({ match, onClose }: { match: NationsMatch; onClose: () => void }) {
+export function NationsMatchDialog({ match, prediction, onClose }: { match: NationsMatch; prediction?: Prediction | undefined; onClose: () => void }) {
   const { t, lang } = useI18n();
   const { data, isFetching } = useQuery({ ...nationsMatchQuery(match.id), enabled: match.state !== "pre" });
   const values = (id: string, name: string, side: "home" | "away") => {
@@ -50,9 +52,11 @@ export function NationsMatchDialog({ match, onClose }: { match: NationsMatch; on
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>{new Date(match.date).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}</span><span className="flex items-center gap-1"><MapPin className="size-3" />{match.stadium ?? t("stadiumUnknown")}</span></div>
       </div>
-      <Tabs defaultValue="stats" dir={lang === "ar" ? "rtl" : "ltr"}>
+      <Tabs defaultValue={match.state === "pre" ? "prediction" : "stats"} dir={lang === "ar" ? "rtl" : "ltr"}>
         <TabsList className="mb-4 h-auto w-full flex-wrap justify-start gap-1 bg-transparent">
           <TabsTrigger value="stats">{t("tabStats")}</TabsTrigger>
+          <TabsTrigger value="prediction">{t("prediction")}</TabsTrigger>
+          <TabsTrigger value="lineups">{t("tabLineups")}</TabsTrigger>
           <TabsTrigger value="heatmaps">{t("heatmaps")}</TabsTrigger>
           <TabsTrigger value="matchups">{t("oneVsOne")}</TabsTrigger>
         </TabsList>
@@ -60,6 +64,7 @@ export function NationsMatchDialog({ match, onClose }: { match: NationsMatch; on
           {match.state === "pre" ? <p className="py-6 text-center text-sm text-muted-foreground">{t("notStarted")}</p> : <>
             {isFetching && <p role="status" className="mb-3 text-sm text-muted-foreground">{t("statsLoading")}</p>}
             {data?.error && <p role="alert" className="mb-3 text-sm text-warning">{t("feedError")}</p>}
+            {data && !data.error && <div className="mb-4 rounded-lg border bg-card p-4"><h3 className="mb-3 text-xs text-muted-foreground">{t("goalsAndCards")}</h3><MatchEvents events={data.events} match={match} /></div>}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {METRICS.map(({ name, key, percent }) => {
                 const h = values(match.home.id, name, "home"), a = values(match.away.id, name, "away");
@@ -75,6 +80,8 @@ export function NationsMatchDialog({ match, onClose }: { match: NationsMatch; on
           </>}
           <p className="mt-4 text-xs text-muted-foreground">{t("internationalDataNote")}</p>
         </TabsContent>
+        <TabsContent value="prediction"><PredictionPanel p={prediction} match={match} /></TabsContent>
+        <TabsContent value="lineups">{match.state === "pre" ? <p className="py-6 text-center text-sm text-muted-foreground">{t("noLineups")}</p> : isFetching && !data ? <p role="status" className="text-sm text-muted-foreground">{t("statsLoading")}</p> : <Lineups lineups={data?.lineups ?? []} match={match} />}</TabsContent>
         <TabsContent value="heatmaps"><MissingMetric metric="heatmaps" /><p className="mt-3 text-center text-xs text-muted-foreground">{t("internationalUnavailable")}</p></TabsContent>
         <TabsContent value="matchups"><MissingMetric metric="oneVsOne" /><p className="mt-3 text-center text-xs text-muted-foreground">{t("internationalUnavailable")}</p></TabsContent>
       </Tabs>

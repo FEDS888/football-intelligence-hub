@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowUpRight, MapPin, RefreshCw, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NationsMatchDialog } from "@/components/feds/NationsMatchDialog";
-import { nationsQuery } from "@/lib/nations.queries";
+import { nationsPredictionsQuery, nationsQuery } from "@/lib/nations.queries";
+import { PredictionBar } from "@/components/feds/NationsPrediction";
 import { filterMatches, type NationsLeague, type NationsStage, type NationsMatch, type NationsZone } from "@/lib/nations";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/nations-league")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  validateSearch: (search: Record<string, unknown>): { season: number } => ({ season: Number(search.season) === 2024 ? 2024 : 2026 }),
+  validateSearch: (search: Record<string, unknown>): { season: number } => ({ season: Number(search["season"]) === 2024 ? 2024 : 2026 }),
   loaderDeps: ({ search }) => ({ season: search.season }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(nationsQuery(deps.season)),
   component: NationsTournament,
@@ -41,6 +42,8 @@ function NationsTournament() {
   const [stage, setStage] = useState<NationsStage>("groups");
   const [date, setDate] = useState("all");
   const [match, setMatch] = useState<NationsMatch | null>(null);
+  const { data: model } = useQuery(nationsPredictionsQuery(season));
+  const predictions = new Map((model?.predictions ?? []).map((p) => [p.id, p]));
   const groups = data.groups.filter((g) => g.league === league);
   const stageMatches = filterMatches(data.matches, league, stage);
   const dates = [...new Set(stageMatches.map((m) => m.date.slice(0, 10)))];
@@ -63,6 +66,7 @@ function NationsTournament() {
         <div className="w-48"><label className="mb-2 block text-xs text-muted-foreground" htmlFor="nations-stage">{t("stageLabel")}</label><Select value={stage} onValueChange={(value) => { const next = STAGES.find((s) => s === value); if (next) setStage(next); setDate("all"); }}><SelectTrigger id="nations-stage"><SelectValue /></SelectTrigger><SelectContent>{STAGES.map((s) => <SelectItem key={s} value={s}>{t(s)}</SelectItem>)}</SelectContent></Select></div>
       </div>
     </header>
+    {model && model.backtest.n > 0 && <p className="mb-5 text-xs text-muted-foreground">{t("nationsAccuracy").replace("{pct}", String(Math.round((model.backtest.correct / model.backtest.n) * 100))).replace("{correct}", String(model.backtest.correct)).replace("{n}", String(model.backtest.n))}</p>}
     {data.errors.length > 0 && <p role="alert" className="mb-5 border-s-2 border-warning bg-warning/10 p-3 text-sm text-warning">{t("feedError")}</p>}
     {stage === "groups" && <section className="mb-10" aria-label={t("groupStandings")}>
       <div className="mb-4 flex items-center gap-2"><Trophy className="size-4 text-primary" /><h2 className="text-xl font-bold">{t("groupStandings")}</h2></div>
@@ -81,11 +85,12 @@ function NationsTournament() {
       <div className="grid gap-3 md:grid-cols-2">{matches.map((m) => <Button key={m.id} variant="ghost" onClick={() => setMatch(m)} aria-label={`${m.home.name} vs ${m.away.name}`} className="block h-auto w-full whitespace-normal rounded-lg border bg-card p-4 text-start hover:bg-secondary">
         <div className="mb-4 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-2"><img src={tournamentLogo.url} alt="" className="size-6 object-contain" />{t(m.stage)}{m.group ? ` · ${m.group.replace("Group ", "")}` : ""}</span><span className={m.state === "in" ? "text-primary" : ""}>{m.state === "post" ? t("ft") : m.state === "in" ? `● ${t("live")}` : fmt.format(new Date(m.date))}</span></div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" dir="ltr"><span className="min-w-0 font-bold"><span className="mb-1 block font-tech text-[10px] text-primary">{m.home.short}</span>{m.home.name}</span><span className="num rounded-md bg-secondary px-3 py-2 text-2xl font-bold">{m.state === "pre" ? "VS" : `${m.hs ?? "–"} – ${m.as ?? "–"}`}</span><span className="min-w-0 text-end font-bold"><span className="mb-1 block font-tech text-[10px] text-accent">{m.away.short}</span>{m.away.name}</span></div>
+        {predictions.get(m.id) && <PredictionBar p={predictions.get(m.id)!} match={m} compact />}
         <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><MapPin className="size-3 shrink-0" />{m.stadium ?? t("stadiumUnknown")}</span><ArrowUpRight className="size-4 shrink-0 text-primary" /></div>
       </Button>)}</div>
       {matches.length === 0 && <p className="border-y py-12 text-center text-sm text-muted-foreground">{t("noTournamentMatches")}</p>}
     </section>
     <p className="mt-5 text-xs text-muted-foreground">{t("updatedAt")} · {new Date(data.fetchedAt).toLocaleString(lang)}</p>
-    {match && <NationsMatchDialog key={match.id} match={match} onClose={() => setMatch(null)} />}
+    {match && <NationsMatchDialog key={match.id} match={match} prediction={predictions.get(match.id)} onClose={() => setMatch(null)} />}
   </>;
 }
