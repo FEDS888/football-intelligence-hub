@@ -71,7 +71,7 @@ function PlayersPage() {
                 <tr key={x.id} className="border-b last:border-0 hover:bg-secondary/40">
                   <td className="p-2">
                     <Link to="/players/$playerId" params={{ playerId: String(x.id) }} className="flex items-center gap-3">
-                      <PlayerPhoto code={x.code} name={x.name} className="size-10 rounded-md bg-secondary" />
+                      <PlayerPhoto team={tm} pos={x.pos} name={x.name} className="size-10" />
                       <div>
                         <div className="font-semibold">{x.name}</div>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground"><Badge code={tm?.code} className="size-4" />{tm?.short} · {pos(x.pos)}</div>

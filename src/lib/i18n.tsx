@@ -220,7 +220,6 @@ const dict = {
   signInToFavorite: { ar: "سجّل الدخول لحفظ الفرق المفضلة.", en: "Sign in to save favorite teams." },
   favoriteSaveFailed: { ar: "تعذّر حفظ المفضلة. حاول مرة أخرى.", en: "Could not save your favorite. Try again." },
   fedsPrediction: { ar: "توقع FEDS", en: "FEDS prediction" },
-  likelyScore: { ar: "النتيجة الأقرب", en: "Most likely score" },
   predictionHit: { ar: "التوقع صح", en: "Called it" },
   predictionMiss: { ar: "التوقع غلط", en: "Missed" },
   nationsAccuracy: { ar: "توقعات FEDS جابت النتيجة صح في {pct}% من ماتشات الموسم ده ({correct} من {n}).", en: "FEDS called the result in {pct}% of this season's matches ({correct} of {n})." },

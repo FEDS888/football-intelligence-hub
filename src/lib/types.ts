@@ -80,10 +80,6 @@ export type PlayerDetail = {
   upcoming: { event: number | null; opponent: number; isHome: boolean; difficulty: number; kickoff: string | null }[];
 };
 
-export const badgeUrl = (teamCode: number) =>
-  `https://resources.premierleague.com/premierleague/badges/70/t${teamCode}.png`;
-export const photoUrl = (code: number) =>
-  `https://resources.premierleague.com/premierleague/photos/players/110x140/p${code}.png`;
 export const money = (tenths: number) => `£${(tenths / 10).toFixed(1)}m`;
 
 export type FixtureStatEntry = { value: number; element: number };

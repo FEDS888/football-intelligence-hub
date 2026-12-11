@@ -1,21 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { badgeUrl, photoUrl } from "@/lib/types";
+import { ClubBadge, PlayerKit } from "@/components/feds/Kit";
 import { cn } from "@/lib/utils";
 
+/** Club badge in club colours (not the official crest). `code` is the FPL team code. */
 export function Badge({ code, className }: { code?: number | undefined; className?: string }) {
   if (!code) return null;
-  return <img src={badgeUrl(code)} alt="" loading="lazy" className={cn("size-6 object-contain", className)} />;
+  return <ClubBadge teamCode={code} className={cn("size-6", className)} />;
 }
 
-export function PlayerPhoto({ code, name, className }: { code: number; name: string; className?: string }) {
-  const [err, setErr] = useState(false);
-  if (err)
-    return (
-      <div className={cn("grid place-items-center rounded-md bg-secondary font-display font-bold text-muted-foreground", className)}>
-        {name.slice(0, 2).toUpperCase()}
-      </div>
-    );
-  return <img src={photoUrl(code)} alt={name} onError={() => setErr(true)} loading="lazy" className={cn("object-cover object-top", className)} />;
+/** A player's shirt in club colours (we do not show official player photos). */
+export function PlayerPhoto({ team, pos, name, className }: { team: { code: number; short: string } | undefined; pos: number; name: string; className?: string }) {
+  return <PlayerKit teamCode={team?.code} short={team?.short} goalkeeper={pos === 1} title={name} className={className} />;
 }
 
 export function Panel({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {

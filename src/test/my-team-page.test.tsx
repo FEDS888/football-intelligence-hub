@@ -25,7 +25,7 @@ function setup() {
   window.localStorage.setItem("feds-lang", "en");
   return render(
     <I18nProvider>
-      <TeamEditor team={team} next={16} byId={byId} xp={xp} fixturesOf={() => 1} short={() => "TST"} players={players}
+      <TeamEditor team={team} next={16} byId={byId} xp={xp} fixturesOf={() => 1} short={() => "TST"} teamOf={() => ({ code: 3, short: "TST" })} oppsOf={() => [{ team: 2, home: true }]} players={players}
         savedPlan={null} onSave={null} saving={false} saveFailed={false} lang="en" />
     </I18nProvider>,
   );

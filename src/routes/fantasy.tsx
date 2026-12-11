@@ -63,7 +63,7 @@ function FantasyPage() {
   const card = (p: Player) => (
     <Link key={p.id} to="/players/$playerId" params={{ playerId: String(p.id) }} className="relative flex w-20 flex-col items-center text-center">
       {best.captain?.id === p.id && <Crown className="absolute -top-2 end-2 size-4 text-warning" />}
-      <PlayerPhoto code={p.code} name={p.name} className="size-12 rounded-full bg-secondary" />
+      <PlayerPhoto team={b.teams.find((x) => x.id === p.team)} pos={p.pos} name={p.name} className="size-12" />
       <div className="mt-1 w-full truncate rounded bg-background/80 px-1 text-[11px] font-semibold">{p.name}</div>
       <div className="num text-[10px] text-primary">{xp(p).toFixed(1)} · {money(p.cost)}</div>
     </Link>
@@ -109,7 +109,7 @@ function FantasyPage() {
                 return (
                   <li key={p.id} className="flex items-center gap-3">
                     <span className="num w-4 text-muted-foreground">{i + 1}</span>
-                    <PlayerPhoto code={p.code} name={p.name} className="size-9 rounded-full bg-secondary" />
+                    <PlayerPhoto team={b.teams.find((x) => x.id === p.team)} pos={p.pos} name={p.name} className="size-9" />
                     <Link to="/players/$playerId" params={{ playerId: String(p.id) }} className="flex-1 font-semibold hover:text-primary">{p.name}<span className="block text-xs font-normal text-muted-foreground">{o.map((x) => `${short(x.team)} (${x.home ? "H" : "A"})`).join(", ")} · xG {p.xg.toFixed(1)} · xA {p.xa.toFixed(1)}</span></Link>
                     <span className="num text-lg font-bold text-primary">{xp(p).toFixed(1)}</span>
                   </li>
