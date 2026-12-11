@@ -15,6 +15,7 @@ import { Route as AccuracyRouteImport } from './routes/accuracy'
 import { Route as ClubRouteImport } from './routes/club'
 import { Route as CoachRouteImport } from './routes/coach'
 import { Route as FantasyRouteImport } from './routes/fantasy'
+import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyTeamRouteImport } from './routes/my-team'
 import { Route as NationsLeagueRouteImport } from './routes/nations-league'
@@ -54,6 +55,11 @@ const CoachRoute = CoachRouteImport.update({
 const FantasyRoute = FantasyRouteImport.update({
   id: '/fantasy',
   path: '/fantasy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsightsRoute = InsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
+  '/insights': typeof InsightsRoute
   '/login': typeof LoginRoute
   '/my-team': typeof MyTeamRoute
   '/nations-league': typeof NationsLeagueRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
+  '/insights': typeof InsightsRoute
   '/login': typeof LoginRoute
   '/my-team': typeof MyTeamRoute
   '/nations-league': typeof NationsLeagueRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/club': typeof ClubRoute
   '/coach': typeof CoachRoute
   '/fantasy': typeof FantasyRoute
+  '/insights': typeof InsightsRoute
   '/login': typeof LoginRoute
   '/my-team': typeof MyTeamRoute
   '/nations-league': typeof NationsLeagueRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/club'
     | '/coach'
     | '/fantasy'
+    | '/insights'
     | '/login'
     | '/my-team'
     | '/nations-league'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/club'
     | '/coach'
     | '/fantasy'
+    | '/insights'
     | '/login'
     | '/my-team'
     | '/nations-league'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/club'
     | '/coach'
     | '/fantasy'
+    | '/insights'
     | '/login'
     | '/my-team'
     | '/nations-league'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   ClubRoute: typeof ClubRoute
   CoachRoute: typeof CoachRoute
   FantasyRoute: typeof FantasyRoute
+  InsightsRoute: typeof InsightsRoute
   LoginRoute: typeof LoginRoute
   MyTeamRoute: typeof MyTeamRoute
   NationsLeagueRoute: typeof NationsLeagueRoute
@@ -280,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/fantasy'
       fullPath: '/fantasy'
       preLoaderRoute: typeof FantasyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insights': {
+      id: '/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -362,6 +382,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClubRoute: ClubRoute,
   CoachRoute: CoachRoute,
   FantasyRoute: FantasyRoute,
+  InsightsRoute: InsightsRoute,
   LoginRoute: LoginRoute,
   MyTeamRoute: MyTeamRoute,
   NationsLeagueRoute: NationsLeagueRoute,

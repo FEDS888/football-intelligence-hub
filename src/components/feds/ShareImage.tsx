@@ -18,8 +18,13 @@ const isRtl = (s: string) => /^[^A-Za-z؀-ۿ]*[؀-ۿ]/.test(s);
 /** Keeps numbers and Latin runs in one piece inside Arabic text (Unicode isolate). */
 const iso = (s: string | number) => `⁦${s}⁩`;
 
-function T({ x, y, size, color = TEXT, weight = 700, anchor = "middle", children }: { x: number; y: number; size: number; color?: string; weight?: number; anchor?: "start" | "middle" | "end"; children: string }) {
-  return <text x={x} y={y} fontSize={size} fill={color} fontWeight={weight} textAnchor={anchor} fontFamily={FONT} direction={isRtl(children) ? "rtl" : "ltr"}>{children}</text>;
+/** Arabic sentences stay right-to-left even when they start with an English name; Latin/number runs are isolated. */
+const forRtl = (s: string) => s.replace(/[A-Za-z0-9][A-Za-z0-9 .'’%:+\-–]*[A-Za-z0-9%]|[A-Za-z0-9]/g, (m) => iso(m));
+const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
+
+function T({ x, y, size, color = TEXT, weight = 700, anchor = "middle", rtl, children }: { x: number; y: number; size: number; color?: string; weight?: number; anchor?: "start" | "middle" | "end"; rtl?: boolean; children: string }) {
+  const r = rtl ?? isRtl(children);
+  return <text x={x} y={y} fontSize={size} fill={color} fontWeight={weight} textAnchor={anchor} fontFamily={FONT} direction={r ? "rtl" : "ltr"}>{r ? forRtl(children) : children}</text>;
 }
 
 function Frame({ children, footer }: { children: ReactNode; footer: string }) {
@@ -175,5 +180,40 @@ export function ShareImageButton({ card, fileName, size = "sm" }: { card: () => 
         document.body,
       )}
     </>
+  );
+}
+
+/** Splits text into lines of about `max` characters on word boundaries (SVG has no automatic wrapping). */
+export function wrap(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of text.split(/\s+/)) {
+    if (cur && (cur + " " + w).length > max) { lines.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** Insight card: one surprising number, a headline and two or three lines of context. */
+export function InsightShareCard({ tag, value, headline, detail, teamCode, short, player, note }: {
+  tag: string; value: string; headline: string; detail: string; teamCode?: number | undefined; short?: string | undefined;
+  player?: { pos: number } | undefined; note: string;
+}) {
+  const head = wrap(headline, 26).slice(0, 3);
+  const body = wrap(detail, 40).slice(0, 5);
+  const rtl = hasArabic(headline);
+  const pill = Math.min(880, 80 + tag.length * 22);
+  return (
+    <Frame footer={note}>
+      <rect x={60} y={200} width={960} height={1030} rx={36} fill={CARD} />
+      <rect x={540 - pill / 2} y={240} width={pill} height={60} rx={30} fill={GREEN} />
+      <T x={540} y={282} size={30} color={BG} weight={900}>{tag}</T>
+      <svg x={390} y={340} width={300} height={300}>
+        {player ? <PlayerKit teamCode={teamCode} short={short} goalkeeper={player.pos === 1} className="" /> : <ClubBadge teamCode={teamCode} short={short} className="" />}
+      </svg>
+      <T x={540} y={760} size={110} color={GREEN} weight={900}>{value}</T>
+      {head.map((l, i) => <T key={`h${i}`} x={540} y={850 + i * 60} size={50} rtl={rtl}>{l}</T>)}
+      {body.map((l, i) => <T key={`b${i}`} x={540} y={850 + head.length * 60 + 30 + i * 44} size={32} color={MUTED} weight={500} rtl={rtl}>{l}</T>)}
+    </Frame>
   );
 }
