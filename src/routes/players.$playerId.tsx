@@ -51,7 +51,7 @@ function PlayerPage() {
       <div className="relative overflow-hidden rounded-2xl border bg-card">
         <div className="grid-lines absolute inset-0 opacity-40" />
         <div className="relative flex flex-col gap-6 p-6 md:flex-row md:items-end">
-          <PlayerPhoto code={p.code} name={p.name} className="h-40 w-32 rounded-lg bg-secondary" />
+          <PlayerPhoto team={team} pos={p.pos} name={p.name} className="size-32 md:size-40" />
           <div className="flex-1">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Badge code={team.code} /> {team.name} · {pos(p.pos)}

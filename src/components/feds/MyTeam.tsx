@@ -77,6 +77,8 @@ export function MyTeamSection({ b, next, fc }: { b: Bootstrap; next: number; fc:
           xp={(id) => fc.get(id)?.pts ?? 0}
           fixturesOf={(id) => fc.get(id)?.opps.length ?? 0}
           short={(teamNo) => b.teams.find((x) => x.id === teamNo)?.short ?? ""}
+          teamOf={(teamNo) => b.teams.find((x) => x.id === teamNo)}
+          oppsOf={(id) => fc.get(id)?.opps ?? []}
           players={b.players}
           savedPlan={store.saved?.fplTeamId === team.data.id && store.saved.plan?.gw === next ? store.saved.plan : null}
           onSave={store.canSave ? (plan) => store.save({ fplTeamId: team.data!.id, plan }) : null}
@@ -102,6 +104,8 @@ export function TeamEditor(props: {
   xp: (id: number) => number;
   fixturesOf: (id: number) => number;
   short: (team: number) => string;
+  teamOf: (team: number) => { code: number; short: string } | undefined;
+  oppsOf: (id: number) => { team: number; home: boolean }[];
   players: Player[];
   savedPlan: Plan | null;
   onSave: ((plan: Plan) => Promise<void>) | null;
@@ -109,7 +113,7 @@ export function TeamEditor(props: {
   saveFailed: boolean;
   lang: "ar" | "en";
 }) {
-  const { team, next, byId, xp, fixturesOf, short, players } = props;
+  const { team, next, byId, xp, fixturesOf, short, players, teamOf, oppsOf } = props;
   const { t, pos } = useI18n();
   const initial = validPlan(props.savedPlan, byId);
   const [lineup, setLineup] = useState<Lineup>(initial?.lineup ?? team.lineup);
@@ -181,10 +185,10 @@ export function TeamEditor(props: {
           <span className={cn("absolute -top-1 end-1 grid size-5 place-items-center rounded-full text-[10px] font-black",
             isCap ? "bg-warning text-primary-foreground" : "bg-secondary text-foreground")}>{isCap ? (chip === "3xc" ? "3C" : "C") : "V"}</span>
         )}
-        <PlayerPhoto code={p.code} name={p.name} className="size-11 rounded-full bg-secondary" />
+        <PlayerPhoto team={teamOf(p.team)} pos={p.pos} name={p.name} className="size-12" />
         <span className="mt-1 w-full truncate rounded bg-background/80 px-1 text-[11px] font-semibold">{p.name}</span>
         <span className="num text-[10px] text-primary">{s ? (s.pts * Math.max(s.mult, 1)).toFixed(1) : "0.0"}{s && s.mult > 1 ? ` ×${s.mult}` : ""}</span>
-        <span className="text-[9px] text-muted-foreground">{short(p.team)}{s?.role === "subOut" ? " ↓" : s?.role === "subIn" ? " ↑" : ""}</span>
+        <span className="w-full truncate rounded-b bg-background/60 px-1 text-[9px] text-muted-foreground">{oppsOf(id).length ? oppsOf(id).map((o) => `${short(o.team)} (${o.home ? "H" : "A"})`).join(", ") : "—"}{s?.role === "subOut" ? " ↓" : s?.role === "subIn" ? " ↑" : ""}</span>
       </button>
     );
   };
@@ -266,7 +270,7 @@ export function TeamEditor(props: {
                         <li key={p.id}>
                           <button type="button" disabled={blocked} onClick={() => apply(transfer(lineup, sel.id, p.id, byId))}
                             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40">
-                            <PlayerPhoto code={p.code} name={p.name} className="size-7 rounded-full bg-secondary" />
+                            <PlayerPhoto team={teamOf(p.team)} pos={p.pos} name={p.name} className="size-8" />
                             <span className="flex-1 truncate font-semibold">{p.name} <span className="text-xs font-normal text-muted-foreground">{short(p.team)}</span></span>
                             <span className="num text-xs text-muted-foreground">{money(p.cost)}</span>
                             <span className="num w-10 text-end text-sm font-bold text-primary">{xp(p.id).toFixed(1)}</span>
