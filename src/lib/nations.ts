@@ -6,6 +6,8 @@ export type Nation = { id: string; name: string; short: string };
 export type NationsRow = { team: Nation; rank: number; played: number; won: number; drawn: number; lost: number; gd: number; points: number; zone: NationsZone };
 export type NationsGroup = { id: string; name: string; league: NationsLeague; rows: NationsRow[] };
 export type NationsStat = { name: string; value: number | null };
+/** What the shared match widgets (prediction bar, lineups, goals) need from any competition's match. */
+export type MatchLike = { state: "pre" | "in" | "post"; hs: string | null; as: string | null; home: Nation; away: Nation };
 export type NationsMatch = { id: string; season: number; date: string; league: NationsLeague | null; group: string | null; stage: NationsStage; stadium: string | null; home: Nation; away: Nation; hs: string | null; as: string | null; state: "pre" | "in" | "post"; stats: { home: NationsStat[]; away: NationsStat[] } };
 export type RawTeam = { id: string; displayName: string; abbreviation: string };
 export type RawStat = { name: string; displayValue?: string; value?: number };

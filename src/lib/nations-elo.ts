@@ -62,8 +62,8 @@ export function goalsFor(exp: number, totalGoals: number) {
   return [totalGoals * s, totalGoals * (1 - s)] as const;
 }
 
-export function predict(homeRating: number, awayRating: number, neutral: boolean, totalGoals: number) {
-  const exp = expectancy(homeRating - awayRating + (neutral ? 0 : HOME_ADV));
+export function predict(homeRating: number, awayRating: number, neutral: boolean, totalGoals: number, homeAdv = HOME_ADV) {
+  const exp = expectancy(homeRating - awayRating + (neutral ? 0 : homeAdv));
   const [lh, la] = goalsFor(exp, totalGoals);
   return outcome(lh, la);
 }
@@ -83,29 +83,32 @@ export type EloResult = {
  * Run Elo through all finished matches in date order and predict the rest.
  * `backtestFrom` limits the honesty check to recent matches (ratings need a few seasons to settle).
  */
-export function runElo(matches: EloMatch[], backtestFrom = "2024-01-01"): EloResult {
+export type EloOptions = { k?: number; homeAdv?: number; seed?: number };
+
+export function runElo(matches: EloMatch[], backtestFrom = "2024-01-01", opts: EloOptions = {}): EloResult {
+  const k = opts.k ?? K, homeAdv = opts.homeAdv ?? HOME_ADV, seed = opts.seed ?? DEFAULT_SEED;
   const sorted = [...matches].sort((a, b) => a.date.localeCompare(b.date));
   const done = sorted.filter((m) => m.hg != null && m.ag != null);
   const totalGoals = done.length ? done.reduce((s, m) => s + m.hg! + m.ag!, 0) / done.length : 2.6;
   const ratings = new Map<string, number>();
   const rating = (id: string, tier: EloMatch["tier"]) => {
-    if (!ratings.has(id)) ratings.set(id, tier ? SEED[tier] : DEFAULT_SEED);
+    if (!ratings.has(id)) ratings.set(id, tier ? SEED[tier] : seed);
     return ratings.get(id)!;
   };
   const predictions = new Map<string, Prediction>();
   const backtest = { n: 0, correct: 0 };
   for (const m of sorted) {
     const rh = rating(m.homeId, m.tier), ra = rating(m.awayId, m.tier);
-    const p = predict(rh, ra, m.neutral, totalGoals);
+    const p = predict(rh, ra, m.neutral, totalGoals, homeAdv);
     predictions.set(m.id, { id: m.id, home: p.home, draw: p.draw, away: p.away, score: p.score, homeRating: Math.round(rh), awayRating: Math.round(ra) });
     if (m.hg == null || m.ag == null) continue;
     if (m.date >= backtestFrom) {
       backtest.n++;
       if (pickOf(p) === Math.sign(m.hg - m.ag)) backtest.correct++;
     }
-    const exp = expectancy(rh - ra + (m.neutral ? 0 : HOME_ADV));
+    const exp = expectancy(rh - ra + (m.neutral ? 0 : homeAdv));
     const result = m.hg > m.ag ? 1 : m.hg === m.ag ? 0.5 : 0;
-    const delta = K * goalMultiplier(m.hg - m.ag) * (result - exp);
+    const delta = k * goalMultiplier(m.hg - m.ag) * (result - exp);
     ratings.set(m.homeId, rh + delta);
     ratings.set(m.awayId, ra - delta);
   }

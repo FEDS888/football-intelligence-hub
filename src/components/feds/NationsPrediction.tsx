@@ -1,13 +1,13 @@
 import { Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { pickOf, type Prediction } from "@/lib/nations-elo";
-import type { Lineup, MatchEvent, NationsMatch } from "@/lib/nations";
+import type { Lineup, MatchEvent, MatchLike } from "@/lib/nations";
 import { cn } from "@/lib/utils";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** Compact home / draw / away bar for match cards. */
-export function PredictionBar({ p, match, compact = false }: { p: Prediction; match: NationsMatch; compact?: boolean }) {
+export function PredictionBar({ p, match, compact = false }: { p: Prediction; match: MatchLike; compact?: boolean }) {
   const { t } = useI18n();
   const done = match.state === "post" && match.hs != null && match.as != null;
   const actual = done ? Math.sign(Number(match.hs) - Number(match.as)) : null;
@@ -37,7 +37,7 @@ export function PredictionBar({ p, match, compact = false }: { p: Prediction; ma
 }
 
 /** Prediction tab of the match dialog. */
-export function PredictionPanel({ p, match }: { p: Prediction | undefined; match: NationsMatch }) {
+export function PredictionPanel({ p, match, note }: { p: Prediction | undefined; match: MatchLike; note?: string }) {
   const { t } = useI18n();
   if (!p) return <p className="py-6 text-center text-sm text-muted-foreground">{t("unavailable")}</p>;
   return (
@@ -65,12 +65,12 @@ export function PredictionPanel({ p, match }: { p: Prediction | undefined; match
         </div>
       </div>
       {match.state === "post" && <PredictionBar p={p} match={match} />}
-      <p className="text-xs text-muted-foreground">{t("nationsModelNote")}</p>
+      <p className="text-xs text-muted-foreground">{note ?? t("nationsModelNote")}</p>
     </div>
   );
 }
 
-export function MatchEvents({ events, match }: { events: MatchEvent[]; match: NationsMatch }) {
+export function MatchEvents({ events, match }: { events: MatchEvent[]; match: MatchLike }) {
   const { t } = useI18n();
   if (!events.length) return <p className="text-sm text-muted-foreground">{t("noMatchEvents")}</p>;
   const icon = (k: MatchEvent["kind"]) => (k === "yellow" ? <span className="inline-block h-3 w-2 rounded-[1px] bg-warning" /> : k === "red" ? <span className="inline-block h-3 w-2 rounded-[1px] bg-destructive" /> : "⚽");
@@ -92,7 +92,7 @@ export function MatchEvents({ events, match }: { events: MatchEvent[]; match: Na
   );
 }
 
-export function Lineups({ lineups, match }: { lineups: Lineup[]; match: NationsMatch }) {
+export function Lineups({ lineups, match }: { lineups: Lineup[]; match: MatchLike }) {
   const { t } = useI18n();
   const sides = [match.home, match.away].map((team) => ({ team, l: lineups.find((x) => x.teamId === team.id) }));
   if (!sides.some((s) => s.l)) return <p className="py-6 text-center text-sm text-muted-foreground">{t("noLineups")}</p>;

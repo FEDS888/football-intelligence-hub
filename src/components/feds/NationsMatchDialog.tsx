@@ -9,7 +9,7 @@ import type { Prediction } from "@/lib/nations-elo";
 import { Lineups, MatchEvents, PredictionPanel } from "@/components/feds/NationsPrediction";
 import { MatchShareCard, ShareImageButton } from "@/components/feds/ShareImage";
 
-const METRICS: { name: string; key: DictKey; percent?: boolean }[] = [
+export const METRICS: { name: string; key: DictKey; percent?: boolean }[] = [
   { name: "possessionPct", key: "possession", percent: true },
   { name: "totalShots", key: "totalShots" },
   { name: "shotsOnTarget", key: "shotsOnTarget" },
