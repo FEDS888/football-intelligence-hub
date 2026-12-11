@@ -33,9 +33,9 @@ function UserMenu() {
   }
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden max-w-[10rem] truncate text-xs text-muted-foreground md:inline" dir="ltr" title={`${t("signedInAs")} ${user.email ?? ""}`}>
+      <Link to="/account" className="hidden max-w-[10rem] truncate text-xs text-muted-foreground hover:text-foreground md:inline" dir="ltr" title={`${t("signedInAs")} ${user.email ?? ""}`}>
         {user.email}
-      </span>
+      </Link>
       <Button variant="ghost" size="sm" onClick={() => void signOut()}>{t("signOut")}</Button>
     </div>
   );
@@ -72,6 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
         <div dir="ltr">FEDS — Football Elite Data Systems · {t(path.startsWith("/nations-league") ? "nationsSource" : "dataSource")}</div>
         <p className="mx-auto mt-2 max-w-3xl px-4 leading-relaxed">{t("legalNotice")}</p>
+        <Link to="/privacy" className="mt-2 inline-block underline-offset-2 hover:text-foreground hover:underline">{t("privacyPolicy")}</Link>
       </footer>
       <nav className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit gap-1 rounded-2xl p-1.5 shadow-glow glass bg-background/60">
         {MODES.map((m, i) => (

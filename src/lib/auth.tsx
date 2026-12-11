@@ -15,6 +15,8 @@ type AuthCtx = {
   /** resolves to null on success; `needsConfirm` is true when the project requires email confirmation */
   signUp: (email: string, password: string) => Promise<{ error: string | null; needsConfirm: boolean }>;
   signOut: () => Promise<void>;
+  /** Deletes the signed-in user's account and saved data, then signs out. Resolves to an error message or null. */
+  deleteAccount: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthCtx | null>(null);
@@ -85,6 +87,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await supabase.auth.signOut();
         } catch (err) {
           console.error("[auth] sign out failed", err);
+        }
+      },
+      deleteAccount: async () => {
+        try {
+          const { error } = await supabase.rpc("delete_my_account");
+          if (error) return error.message;
+          // The user no longer exists on the server; clear the local session too.
+          await supabase.auth.signOut({ scope: "local" });
+          return null;
+        } catch (err) {
+          return err instanceof Error ? err.message : "delete failed";
         }
       },
     }),
