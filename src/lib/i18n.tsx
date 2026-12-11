@@ -234,6 +234,7 @@ const dict = {
   ownGoalTag: { ar: "هدف عكسي", en: "own goal" },
   penaltyTag: { ar: "ضربة جزاء", en: "penalty" },
   assistTag: { ar: "صناعة", en: "assist" },
+  legalNotice: { ar: "FEDS موقع تحليلات مستقل، ومش تابع للدوري الإنجليزي ولا الفانتازي الرسمية ولا UEFA ولا ESPN ولا أي نادي، ومش معتمد منهم. أسماء الأندية واللاعيبة والبطولات ملك أصحابها ومذكورة للتعريف بس. الشارات والقمصان المعروضة مرسومة بألوان الأندية وهي مش الشعارات الرسمية. التوقعات تقديرات إحصائية للتحليل والتسلية، ومش نصايح للمراهنة.", en: "FEDS is an independent analytics site. It is not affiliated with or endorsed by the Premier League, Fantasy Premier League, UEFA, ESPN or any club. Club, player and competition names belong to their owners and are used for identification only. The badges and shirts shown are drawn in club colours and are not official crests. Predictions are statistical estimates for analysis and entertainment, not betting advice." },
   myTeam: { ar: "تشكيلتي", en: "My Team" },
   fedsSquadTab: { ar: "تشكيلة FEDS", en: "FEDS squad" },
   myTeamSub: { ar: "هات فريقك من FPL، بدّل لاعيبة وجرّب الـ chips، وشوف هتجيب كام نقطة الجولة الجاية حسب نموذج FEDS.", en: "Import your FPL team, swap players, try chips and see how many points the FEDS model expects next gameweek." },
