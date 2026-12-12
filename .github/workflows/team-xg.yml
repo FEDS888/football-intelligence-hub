@@ -1,0 +1,23 @@
+name: Refresh stored team xG
+on:
+  schedule:
+    - cron: "17 5 * * 2,5" # Tuesday and Friday mornings, after the weekend and midweek rounds settle
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/build-team-xg.ts
+      # Commit only when the numbers changed; the push redeploys the site through Cloudflare.
+      - run: |
+          if git diff --quiet src/lib/team-xg-data.ts; then echo "No change"; exit 0; fi
+          git config user.name "feds-bot"
+          git config user.email "feds-bot@users.noreply.github.com"
+          git add src/lib/team-xg-data.ts
+          git commit -m "Refresh stored team xG"
+          git push

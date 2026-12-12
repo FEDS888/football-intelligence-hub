@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { mapBootstrap, mapFixtures, mapLive, teamXgByFixture } from "./fpl-map";
+import { gameweeksToFetch, mapBootstrap, mapFixtures, mapLive, storedTeamXg, teamXgByFixture } from "./fpl-map";
+import { STORED_TEAM_XG } from "./team-xg-data";
 import { mapFplTeam, type FplTeam } from "./myteam";
 import type { Bootstrap, Fixture, FixtureStat, LiveStat, PlayerDetail } from "./types";
 
@@ -27,23 +28,25 @@ export const getBootstrap = createServerFn({ method: "GET" }).handler(async (): 
 export const getFixtures = createServerFn({ method: "GET" }).handler(async (): Promise<Fixture[]> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fixtures = mapFixtures(await fplGet<any[]>("/fixtures/", 60_000));
-  // Team xG for finished matches feeds the match model (see MODEL.goalsWeight). If FPL fails, ratings fall back to goals.
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const boot = await fplGet<any>("/bootstrap-static/", 300_000);
-    const teamOf = new Map<number, number>(boot.elements.map((e: { id: number; team: number }) => [e.id, e.team]));
-    const gws = [...new Set(fixtures.filter((f) => f.finished && f.event != null).map((f) => f.event!))];
-    const live = await Promise.all(gws.map((gw) => {
-      const allDone = fixtures.filter((f) => f.event === gw).every((f) => f.finished);
-      // Finished gameweeks don't change: keep them for 6 hours.
-      return fplGet(`/event/${gw}/live/`, allDone ? 21_600_000 : 120_000).catch(() => null);
-    }));
-    const xg = teamXgByFixture(fixtures, live, teamOf);
-    return fixtures.map((f) => (xg.has(f.id) ? { ...f, ...xg.get(f.id)! } : f));
-  } catch (error) {
-    console.error("[fpl] team xG unavailable", error);
-    return fixtures;
+  // Team xG for finished matches feeds the match model (see MODEL.goalsWeight). Most of it comes from the stored table;
+  // only the newest gameweek missing from it is read live, to stay inside the Worker's CPU limit. On failure: goals.
+  const xg = storedTeamXg(fixtures, STORED_TEAM_XG);
+  const gws = gameweeksToFetch(fixtures, xg, 1);
+  if (gws.length) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const boot = await fplGet<any>("/bootstrap-static/", 300_000);
+      const teamOf = new Map<number, number>(boot.elements.map((e: { id: number; team: number }) => [e.id, e.team]));
+      const live = await Promise.all(gws.map((gw) => {
+        const allDone = fixtures.filter((f) => f.event === gw).every((f) => f.finished);
+        return fplGet(`/event/${gw}/live/`, allDone ? 21_600_000 : 120_000).catch(() => null);
+      }));
+      for (const [id, v] of teamXgByFixture(fixtures, live, teamOf)) if (!xg.has(id)) xg.set(id, v);
+    } catch (error) {
+      console.error("[fpl] team xG unavailable", error);
+    }
   }
+  return fixtures.map((f) => (xg.has(f.id) ? { ...f, ...xg.get(f.id)! } : f));
 });
 
 export const getFixtureStats = createServerFn({ method: "GET" })
