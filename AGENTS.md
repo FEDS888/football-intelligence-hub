@@ -7,3 +7,4 @@
 - football-data.org v4 service lives in `src/lib/footballApi.ts` as server functions reading `API_KEY` server-side; never expose that key via VITE_ env.
 - International tournament feeds use server-only ESPN reads in `nations.functions.ts` and normalized, separately tested logic in `nations.ts`; never map international IDs to FPL players or invent unavailable metrics.
 - Nations League position zones describe current table positions, not confirmed results; League C fourth-place outcomes require cross-group rankings.
+- Team news (FPL injury flags before lineups, ESPN announced XIs ~1h before kick-off) adjusts upcoming-round forecasts via `src/lib/match-context.ts`; only add new model factors that improve the held-out walk-forward backtest (`scripts/backtest.ts`, see docs/accuracy.md).

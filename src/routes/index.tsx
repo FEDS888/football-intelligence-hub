@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { bootstrapQuery, fixturesQuery } from "@/lib/queries";
-import { buildRatings, predictMatch } from "@/lib/predict";
+import { bootstrapQuery, fixturesQuery, officialLineupsQuery } from "@/lib/queries";
+import { buildRatings } from "@/lib/predict";
+import { newsContext, predictWithNews } from "@/lib/match-context";
+import { TeamNewsTag } from "@/components/feds/TeamNews";
 import { useI18n } from "@/lib/i18n";
 import { Badge, PageHeader, ProbBar } from "@/components/feds/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,9 @@ function Matches() {
   const [gw, setGw] = useState(current);
   const [open, setOpen] = useState<Fixture | null>(null);
   const model = useMemo(() => buildRatings(fx, b.teams), [fx, b.teams]);
+  const { data: lineups } = useQuery(officialLineupsQuery);
+  const news = useMemo(() => newsContext(b, lineups), [b, lineups]);
+  const predict = (f: Fixture) => predictWithNews(model, f, news);
   const team = (id: number) => b.teams.find((x) => x.id === id)!;
   const list = fx.filter((f) => f.event === gw).sort((a, c) => (a.kickoff ?? "").localeCompare(c.kickoff ?? ""));
   const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -57,13 +62,14 @@ function Matches() {
       <div className="grid gap-3 md:grid-cols-2">
         {list.map((f) => {
           const h = team(f.home), a = team(f.away);
-          const p = predictMatch(model, f.home, f.away);
+          const c = predict(f);
+          const p = c.pred;
           const live = f.started && !f.finished;
           return (
             <div key={f.id} role="button" tabIndex={0} aria-label={`${h.name} vs ${a.name}`} onClick={() => setOpen(f)} onKeyDown={(e) => e.key === "Enter" && setOpen(f)} className="cursor-pointer rounded-xl border bg-card p-4 transition-shadow hover:shadow-glow">
               <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
                 <span>{f.kickoff ? fmt.format(new Date(f.kickoff)) : "TBC"}</span>
-                {f.finished ? <span>{t("ft")}</span> : live ? <span className="font-bold text-accent">● {t("live")} {f.minutes}'</span> : null}
+                {f.finished ? <span>{t("ft")}</span> : live ? <span className="font-bold text-accent">● {t("live")} {f.minutes}'</span> : <TeamNewsTag c={c} />}
               </div>
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3" dir="ltr">
                 <Link to="/coach" search={{ team: h.id }} onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 font-semibold"><Badge code={h.code} className="size-8" />{h.name}</Link>
@@ -85,7 +91,7 @@ function Matches() {
         })}
       </div>
       <p className="mt-4 text-center text-xs text-muted-foreground">{t("clickMatch")}</p>
-      <MatchDialog fixture={open} b={b} pred={open ? predictMatch(model, open.home, open.away) : null} onClose={() => setOpen(null)} />
+      <MatchDialog fixture={open} b={b} news={open ? predict(open) : null} pred={open ? predict(open).pred : null} onClose={() => setOpen(null)} />
     </>
   );
 }

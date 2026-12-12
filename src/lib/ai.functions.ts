@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getBootstrap, getFixtures, getPlayerDetail } from "./fpl.functions";
 import { buildRatings, buildTable, predictMatch } from "./predict";
+import { newsContext, predictWithNews } from "./match-context";
 import { gameweekShape } from "./fantasy";
 import type { Bootstrap, Fixture, Player } from "./types";
 import { AI_GUARD, RateLimiter, TtlCache, hashKey, limitMessage, visitorKey } from "./ai-guard";
@@ -205,9 +206,10 @@ export const analyzePlayer = createServerFn({ method: "POST" })
           .map((x) => brief(x, b))
       : [];
     const model = buildRatings(fx, b.teams);
-    const pred = oppId && next
-      ? next.isHome ? predictMatch(model, p.team, oppId) : predictMatch(model, oppId, p.team)
-      : null;
+    const nextFx = oppId && next ? fx.find((f) => !f.finished && (next.isHome ? f.home === p.team && f.away === oppId : f.home === oppId && f.away === p.team)) : undefined;
+    const pred = nextFx
+      ? predictWithNews(model, nextFx, newsContext(b)).pred
+      : oppId && next ? next.isHome ? predictMatch(model, p.team, oppId) : predictMatch(model, oppId, p.team) : null;
     return askJSON<{
       summary: string;
       rating: number;
@@ -242,7 +244,8 @@ export const analyzeCoach = createServerFn({ method: "POST" })
       .sort((x, y) => (x.kickoff ?? "").localeCompare(y.kickoff ?? ""))[0];
     const oppId = next ? (next.home === data.teamId ? next.away : next.home) : null;
     const model = buildRatings(fx, b.teams);
-    const pred = next ? predictMatch(model, next.home, next.away) : null;
+    // Forecast already adjusted for injuries/suspensions (FPL flags) of both sides.
+    const pred = next ? predictWithNews(model, next, newsContext(b)).pred : null;
     return askJSON<{
       own: { style: string; strengths: string[]; weaknesses: string[] };
       opponent: { name: string; style: string; strengths: string[]; weaknesses: string[]; dangerMen: string[] };

@@ -33,6 +33,8 @@ export const MODEL = {
    * was not tuned on): RPS 0.2067 → 0.2037, log loss 1.0099 → 1.0018, right result 50.3% → 51.7%. See docs/accuracy.md.
    */
   goalsWeight: 0.4,
+  /** Recency half-life in days for fitting ratings (Infinity = every match counts the same). */
+  halfLifeDays: Infinity as number,
 } as const;
 
 /** Observed scoring used to fit ratings: goals blended with xG when the match has it. */
@@ -57,8 +59,14 @@ export function buildRatings(
   teams?: { id: number; name: string }[],
   prior: Record<string, [number, number]> = PRIOR_RATINGS,
   priorHomeAdv: number = PRIOR_HOME_ADVANTAGE,
+  opts: { halfLifeDays?: number; asOf?: number } = {},
 ): RatingModel {
   const done = fixtures.filter((f) => f.finished && f.hs != null && f.as != null);
+  const halfLife = opts.halfLifeDays ?? MODEL.halfLifeDays;
+  const times = done.map((f) => (f.kickoff ? Date.parse(f.kickoff) : NaN));
+  const asOf = opts.asOf ?? Math.max(...times.filter(Number.isFinite), 0);
+  // Recency weight: a match halfLife days before the latest one counts half as much (recent form matters more).
+  const wt = new Map(done.map((f, i) => [f, Number.isFinite(halfLife) && Number.isFinite(times[i]!) ? Math.pow(0.5, Math.max(0, asOf - times[i]!) / 86_400_000 / halfLife) : 1]));
   const ids = new Set<number>(teams?.map((t) => t.id));
   for (const f of done) { ids.add(f.home); ids.add(f.away); }
   const list = [...ids];
@@ -71,9 +79,9 @@ export function buildRatings(
   };
 
   const { K, Kg } = MODEL;
-  const n = done.length;
-  const gh = done.reduce((s, f) => s + obsH(f), 0);
-  const ga = done.reduce((s, f) => s + obsA(f), 0);
+  const n = done.reduce((s, f) => s + wt.get(f)!, 0);
+  const gh = done.reduce((s, f) => s + wt.get(f)! * obsH(f), 0);
+  const ga = done.reduce((s, f) => s + wt.get(f)! * obsA(f), 0);
   const mu = (ga + Kg * MODEL.mu0) / (n + Kg);
   const homeAdv0 = usePrior ? priorHomeAdv : MODEL.homeAdv0;
   const ha = (gh + Kg * MODEL.mu0 * homeAdv0) / (n + Kg) / mu;
@@ -86,8 +94,9 @@ export function buildRatings(
     for (const id of list) {
       let num = K * mu * pa.get(id)!, den = K * mu;
       for (const f of done) {
-        if (f.home === id) { num += obsH(f); den += mu * ha * def.get(f.away)!; }
-        if (f.away === id) { num += obsA(f); den += mu * def.get(f.home)!; }
+        const w = wt.get(f)!;
+        if (f.home === id) { num += w * obsH(f); den += w * mu * ha * def.get(f.away)!; }
+        if (f.away === id) { num += w * obsA(f); den += w * mu * def.get(f.home)!; }
       }
       nextAtt.set(id, num / den);
     }
@@ -97,8 +106,9 @@ export function buildRatings(
     for (const id of list) {
       let num = K * mu * pd.get(id)!, den = K * mu;
       for (const f of done) {
-        if (f.home === id) { num += obsA(f); den += mu * att.get(f.away)!; }
-        if (f.away === id) { num += obsH(f); den += mu * ha * att.get(f.home)!; }
+        const w = wt.get(f)!;
+        if (f.home === id) { num += w * obsA(f); den += w * mu * att.get(f.away)!; }
+        if (f.away === id) { num += w * obsH(f); den += w * mu * ha * att.get(f.home)!; }
       }
       nextDef.set(id, num / den);
     }

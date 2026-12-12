@@ -7,11 +7,14 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { buildForecasts, recentMinutes } from "../src/lib/forecast";
-import { buildRatings, predictMatch } from "../src/lib/predict";
+import { buildRatings, predictMatch, type Prediction } from "../src/lib/predict";
+import { newsContext, predictWithNews } from "../src/lib/match-context";
 import { mapBootstrap, mapFixtures, mapLive, teamXgByFixture } from "../src/lib/fpl-map";
 
 // v2: ratings fitted on goals blended with team xG (MODEL.goalsWeight), as on the site.
 const MATCH_MODEL = "poisson-xg-v2";
+/** Same model adjusted for injuries/suspensions (FPL flags); logged side by side so live accuracy can be compared. */
+const MATCH_MODEL_NEWS = "poisson-xg-v3-news";
 const FANTASY_MODEL = "fantasy-recent-v1";
 const BASE = "https://fantasy.premierleague.com/api";
 const dry = process.argv.includes("--dry");
@@ -65,13 +68,15 @@ async function main() {
     const now = Date.now();
     const model = buildRatings(fx, b.teams);
     const ahead = fx.filter((f) => f.event === next && !f.started && f.kickoff && Date.parse(f.kickoff) > now);
-    await upsert("match_predictions", ahead.map((f) => {
-      const p = predictMatch(model, f.home, f.away);
-      return {
-        season, fixture_id: f.id, model_version: MATCH_MODEL, made_at: new Date().toISOString(), p_home: p.home, p_draw: p.draw, p_away: p.away,
-        xg_home: p.xgH, xg_away: p.xgA, pred_home_goals: p.score[0], pred_away_goals: p.score[1],
-      };
-    }), "season,fixture_id,model_version");
+    const news = { ...newsContext(b), round: next };
+    const row = (f: (typeof ahead)[number], version: string, p: Prediction) => ({
+      season, fixture_id: f.id, model_version: version, made_at: new Date().toISOString(), p_home: p.home, p_draw: p.draw, p_away: p.away,
+      xg_home: p.xgH, xg_away: p.xgA, pred_home_goals: p.score[0], pred_away_goals: p.score[1],
+    });
+    await upsert("match_predictions", ahead.flatMap((f) => [
+      row(f, MATCH_MODEL, predictMatch(model, f.home, f.away)),
+      row(f, MATCH_MODEL_NEWS, predictWithNews(model, f, news).pred),
+    ]), "season,fixture_id,model_version");
 
     // Only forecast a gameweek if it has not started yet (otherwise the "forecast" would be hindsight).
     const gwStarted = fx.some((f) => f.event === next && f.started);

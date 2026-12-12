@@ -43,3 +43,28 @@ always plays. Injury/suspension flags (status, chance) are still applied on top;
 so that part is untested.
 
 Caveat: FPL's own `xP` still ranks players better than we do (it knows lineups and injuries), so use ours alongside it, not instead of it.
+
+### Update: team news — injuries, suspensions and official lineups (December 2026)
+The team ratings assume each side's usual full-strength XI. Forecasts for the coming round are now adjusted for team news
+(`src/lib/match-context.ts`): before the lineups are out, players FPL flags as out/doubtful are removed (doubtful ones
+count by their chance of playing); once ESPN publishes the starting XIs (~1 hour before kick-off,
+`src/lib/lineups.functions.ts`), the announced XI is used. The size of the change comes from the What-if lineup model,
+scaled by `WHATIF.lineupWeight = 0.5` (the full effect overreacts).
+
+Walk-forward check with each match's real starting XI (`scripts/backtest.ts lineup`), weight chosen on 2023-24:
+
+| | no team news | with starting XI |
+|---|---|---|
+| 2023-24 (tuning) RPS / log loss / right result | 0.1925 / 0.9387 / 57.1% | 0.1921 / 0.9375 / 57.6% |
+| 2024-25 | 0.1974 / 0.9711 / 53.9% | 0.1967 / 0.9695 / 55.8% |
+| 2025-26 | 0.2099 / 1.0325 / 49.5% | 0.2096 / 1.0313 / 49.5% |
+| held-out 2024-26 (760 matches) | 0.2037 / 1.0018 / 51.7% | 0.2032 / 1.0004 / 52.6% |
+
+The dataset has no historical injury flags, so the pre-lineup (flags only) path is not backtested on its own; it uses the
+same model with less certain inputs. Live forecasts are logged as `poisson-xg-v3-news` next to `poisson-xg-v2`.
+
+Tested again and still not used (no held-out gain, `scripts/backtest.ts hl` / `rest`):
+- Recency weighting (half-life 60-365 days): never better than equal weights; the season prior already handles early form.
+- Rest days between Premier League matches: tiny effect in the wrong direction (midweek European games, the usual cause
+  of short rest, are not in the FPL data).
+Not modelled for lack of free data: manager changes, referees, weather, match importance.
