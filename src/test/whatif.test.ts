@@ -40,10 +40,16 @@ const swap = (out: Player, into: Player) => baseXI.map((p) => (p === out ? into 
 const run = (newXI: Player[], side: "home" | "away" = "home") => simulateLineup({ before, side, baseXI, newXI, impacts });
 
 describe("outcomeFromXg", () => {
-  it("predicts the score as rounded xG, so a strong attack can score 3+", () => {
-    expect(outcomeFromXg(2.7, 0.8).score).toEqual([3, 1]);
-    expect(outcomeFromXg(1.2, 1.1).score).toEqual([1, 1]);
-    expect(outcomeFromXg(0.4, 3.6).score).toEqual([0, 4]);
+  it("predicts a score that agrees with the likeliest result, and lists the top scores", () => {
+    const strong = outcomeFromXg(2.7, 0.8);
+    expect(strong.score[0]).toBeGreaterThan(strong.score[1]);
+    expect(outcomeFromXg(0.4, 3.6).score[1]).toBeGreaterThanOrEqual(3);
+    const close = outcomeFromXg(1.2, 1.1);
+    expect(Math.sign(close.score[0] - close.score[1])).toBe(close.home >= close.away ? 1 : -1);
+    expect(close.top).toHaveLength(3);
+    expect(close.top[0]!.p).toBeGreaterThanOrEqual(close.top[1]!.p);
+    expect(close.over25).toBeGreaterThan(0);
+    expect(close.btts).toBeLessThan(1);
   });
   it("probabilities sum to 1", () => {
     const p = outcomeFromXg(1.4, 0.9);

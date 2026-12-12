@@ -102,3 +102,11 @@ Chosen leave-one-season-out on top of team news + prices: RPS 0.1973 → 0.1967,
 54.3% → 54.5% (better RPS and log loss in every season; on the 255 matches with a nearby European game RPS 0.2052 → 0.2032).
 Opponent effects and plain rest-day differences added nothing. Domestic cups are not included (no free data source yet).
 The market (closing odds) is still ahead mid/late season: RPS 0.2004 vs 0.1963 in GW11-38.
+
+### Update: headline score (December 2026)
+The predicted score used to be each side's xG rounded, which gave 2-1 / 1-1 / 1-2 for ~90% of matches and disagreed with the
+probability bar's favourite in half of them. It is now the likeliest scoreline among those with the likeliest result
+(`outcomeFromXg`). 2023-26: spread 1-0 31%, 0-1 20%, 2-1 19%, 1-2 13%, 2-0 12% (actual results are far more varied);
+exact score 10.1% → 9.8%, result agreeing with the outcome 50.0% → 54.5%. The match window also lists the three likeliest
+scores, P(3+ goals) and P(both teams score). A draw is rarely the single likeliest result, so the headline is rarely a draw;
+the draw chance is on the bar and in the top scores.

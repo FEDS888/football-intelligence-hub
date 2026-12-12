@@ -1,7 +1,18 @@
 import type { Fixture } from "./types";
 import { PRIOR_HOME_ADVANTAGE, PRIOR_RATINGS } from "./priors";
 
-export type Prediction = { home: number; draw: number; away: number; xgH: number; xgA: number; score: [number, number] };
+export type ScoreProb = { score: [number, number]; p: number };
+export type Prediction = {
+  home: number; draw: number; away: number; xgH: number; xgA: number;
+  /** Headline score: the likeliest scoreline with the likeliest result, so it always agrees with the probability bar. */
+  score: [number, number];
+  /** The three likeliest exact scores (any result). */
+  top: ScoreProb[];
+  /** P(3 or more goals in total). */
+  over25: number;
+  /** P(both teams score). */
+  btts: number;
+};
 export type RatingModel = {
   /** Expected away goals for an average team; home goals = mu * homeAdv. */
   mu: number;
@@ -118,19 +129,27 @@ export function buildRatings(
   return { mu, homeAdv: ha, att, def, avgH: mu * ha, avgA: mu };
 }
 
-/** Match outcome probabilities and predicted score from the two teams' expected goals (independent Poisson). */
+/** Match outcome probabilities and predicted scores from the two teams' expected goals (independent Poisson). */
 export function outcomeFromXg(xgH: number, xgA: number): Prediction {
-  let pH = 0, pD = 0, pA = 0;
+  let pH = 0, pD = 0, pA = 0, over = 0, both = 0;
+  const grid: ScoreProb[] = [];
   for (let i = 0; i <= 7; i++)
     for (let j = 0; j <= 7; j++) {
       const p = poisson(i, xgH) * poisson(j, xgA);
+      grid.push({ score: [i, j], p });
       if (i > j) pH += p; else if (i === j) pD += p; else pA += p;
+      if (i + j >= 3) over += p;
+      if (i > 0 && j > 0) both += p;
     }
   const tot = pH + pD + pA;
-  // Predicted score = each team's expected goals rounded, so strong attacks can reach 3+ (the single likeliest
-  // Poisson scoreline almost never does).
-  const score: [number, number] = [Math.round(xgH), Math.round(xgA)];
-  return { home: pH / tot, draw: pD / tot, away: pA / tot, xgH, xgA, score };
+  grid.sort((a, b) => b.p - a.p);
+  // Headline score: likeliest scoreline among those with the likeliest result. Rounding xG (the old rule) gave 2-1 / 1-1 /
+  // 1-2 for ~90% of matches and disagreed with the bar's favourite in half of them; this matches the bar and varies
+  // (1-0, 2-0, 2-1, ...). Backtest 2023-26: exact score 10.1% -> 9.8%, result agreeing with the outcome 50.0% -> 54.5%.
+  const pick = pH >= pD && pH >= pA ? 1 : pA >= pD ? -1 : 0;
+  const score = grid.find((g) => Math.sign(g.score[0] - g.score[1]) === pick)!.score;
+  const top = grid.slice(0, 3).map((g) => ({ score: g.score, p: g.p / tot }));
+  return { home: pH / tot, draw: pD / tot, away: pA / tot, xgH, xgA, score, top, over25: over / tot, btts: both / tot };
 }
 
 export function predictMatch(model: RatingModel, home: number, away: number): Prediction {
