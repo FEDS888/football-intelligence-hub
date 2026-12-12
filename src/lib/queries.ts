@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getAccuracy } from "./accuracy.functions";
 import { getOfficialLineups } from "./lineups.functions";
+import { getEuroSchedule } from "./europe.functions";
 import { getBootstrap, getFixtureStats, getFixtures, getFplTeam, getGameweekLive, getPlayerDetail } from "./fpl.functions";
 
 export const bootstrapQuery = queryOptions({
@@ -56,4 +57,11 @@ export const officialLineupsQuery = queryOptions({
   queryFn: () => getOfficialLineups(),
   staleTime: 2 * 60_000,
   refetchInterval: 5 * 60_000,
+});
+
+/** European fixtures of Premier League clubs this season (fixture congestion in the match model). */
+export const euroScheduleQuery = queryOptions({
+  queryKey: ["euroSchedule"],
+  queryFn: () => getEuroSchedule(),
+  staleTime: 60 * 60_000,
 });

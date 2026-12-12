@@ -36,7 +36,7 @@ function Side({ team, n }: { team: Team; n: SideNews }) {
 export function TeamNewsPanel({ c, home, away }: { c: MatchContext; home: Team; away: Team }) {
   const { t } = useI18n();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
-  const changed = c.home.source !== "none" || c.away.source !== "none" || Math.abs(c.priceFactor - 1) > 0.01;
+  const changed = c.home.source !== "none" || c.away.source !== "none" || Math.abs(c.priceFactor - 1) > 0.01 || !!c.fatigue.home || !!c.fatigue.away;
   if (!changed) return null;
   return (
     <div className="mt-3 rounded-xl border bg-card/60 p-3 text-xs">
@@ -50,6 +50,11 @@ export function TeamNewsPanel({ c, home, away }: { c: MatchContext; home: Team; 
           {t("newsPrice")}: {c.priceFactor > 1 ? home.short : away.short} ×{Math.max(c.priceFactor, 1 / c.priceFactor).toFixed(2)} xG
         </p>
       )}
+      {([[home, c.fatigue.home], [away, c.fatigue.away]] as const).map(([tm, n]) => n && (
+        <p key={tm.id} className="mt-1 text-muted-foreground">
+          🗓️ {tm.name}: {t(n.kind === "after" ? "euroAfter" : "euroBefore")} {t(n.match.comp === "ucl" ? "euroUcl" : n.match.comp === "uel" ? "euroUel" : "euroUecl")} ({n.days} {t("euroDays")})
+        </p>
+      ))}
       <p className="mt-1 text-muted-foreground">{t("newsExplain")}</p>
     </div>
   );

@@ -61,7 +61,7 @@ Walk-forward check with each match's real starting XI (`scripts/backtest.ts line
 | held-out 2024-26 (760 matches) | 0.2037 / 1.0018 / 51.7% | 0.2032 / 1.0004 / 52.6% |
 
 The dataset has no historical injury flags, so the pre-lineup (flags only) path is not backtested on its own; it uses the
-same model with less certain inputs. Live forecasts are logged as `poisson-xg-v3` (team news + FPL prices) next to `poisson-xg-v2`.
+same model with less certain inputs. Live forecasts are logged as `poisson-xg-v3` (team news + FPL prices + European congestion) next to `poisson-xg-v2`.
 
 Tested again and still not used (no held-out gain, `scripts/backtest.ts hl` / `rest`):
 - Recency weighting (half-life 60-365 days): never better than equal weights; the season prior already handles early form.
@@ -92,3 +92,13 @@ In GW1-10 FEDS is now level with the closing market (RPS 0.1873 vs 0.1875); the 
 Also tested, no out-of-sample gain: two-season fits with recency weighting (half-life 120-540 days), blending with a
 club Elo, and an ordered-logit stack/recalibration of all features. Market values from Transfermarkt were not used
 (its terms forbid scraping).
+
+### Update: European fixture congestion (December 2026)
+European matches of Premier League clubs (Champions League, Europa League, Conference League) now feed the model
+(`FATIGUE` in `src/lib/match-context.ts`; live from ESPN in `src/lib/europe.functions.ts`). A side that played in Europe
+up to 4 days before has its xG × e^-0.12 (≈ −11%); a side with a European match up to 4 days after, × e^-0.06 (rotation).
+Backtest data: openfootball/champions-league (CC0, `scripts/backtest-europe.py`); 2025-26 has Champions League only.
+Chosen leave-one-season-out on top of team news + prices: RPS 0.1973 → 0.1967, log loss 0.9713 → 0.9699, right result
+54.3% → 54.5% (better RPS and log loss in every season; on the 255 matches with a nearby European game RPS 0.2052 → 0.2032).
+Opponent effects and plain rest-day differences added nothing. Domestic cups are not included (no free data source yet).
+The market (closing odds) is still ahead mid/late season: RPS 0.2004 vs 0.1963 in GW11-38.

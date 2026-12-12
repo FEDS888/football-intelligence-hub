@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { useMemo } from "react";
 import { Sparkles } from "lucide-react";
-import { bootstrapQuery, fixturesQuery, officialLineupsQuery } from "@/lib/queries";
+import { bootstrapQuery, fixturesQuery, officialLineupsQuery, euroScheduleQuery } from "@/lib/queries";
 import { newsContext, predictWithNews } from "@/lib/match-context";
 import { TeamNewsTag } from "@/components/feds/TeamNews";
 import { analyzeCoach } from "@/lib/ai.functions";
@@ -48,7 +48,8 @@ function CoachPage() {
     ? fx.filter((f) => !f.finished && (f.home === teamId || f.away === teamId)).sort((x, y) => (x.kickoff ?? "").localeCompare(y.kickoff ?? ""))[0]
     : undefined;
   const { data: lineups } = useQuery(officialLineupsQuery);
-  const news = useMemo(() => newsContext(b, lineups), [b, lineups]);
+  const { data: euro } = useQuery(euroScheduleQuery);
+  const news = useMemo(() => newsContext(b, lineups, euro), [b, lineups, euro]);
   const ctx = next ? predictWithNews(model, next, news) : null;
   const pred = ctx?.pred ?? null;
   // The What-if simulator starts from the injury-adjusted forecast, whose implied XI is the fit usual XI it also starts from.

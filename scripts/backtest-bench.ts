@@ -6,7 +6,7 @@
 // The CSVs are football-data.co.uk's free historical files; keep them out of the repo.
 import { readFileSync } from "fs";
 import { outcomeFromXg } from "../src/lib/predict";
-import { PRICE } from "../src/lib/match-context";
+import { FATIGUE, PRICE } from "../src/lib/match-context";
 const F: any[] = JSON.parse(readFileSync(process.argv[2]!, "utf8"));
 const O: any = JSON.parse(readFileSync(process.argv[3]!, "utf8"));
 type P = number[];
@@ -18,6 +18,9 @@ const models: [string, (r: any) => P][] = [
   ["FEDS now (+ lineups)", (r) => xg(r.adj[0], r.adj[1])],
   ["FEDS + FPL prices (pre-lineup)", pr("priceTop", PRICE.expected.early, PRICE.expected.late)],
   ["FEDS + FPL prices (official XI)", pr("priceXI", PRICE.official.early, PRICE.official.late)],
+  ["FEDS + European congestion", (r) => { const [h, a] = (() => { const [ph, pa] = r.priceXI; const b = r.event <= 10 ? PRICE.official.early : PRICE.official.late; const k = ph > 0 && pa > 0 ? (ph / pa) ** b : 1; return [r.adj[0] * k, r.adj[1] / k]; })();
+    const f = (x: any) => Math.exp(-(x.euPrev <= FATIGUE.windowDays ? FATIGUE.afterEuropeDrop : 0) - (x.euNext <= FATIGUE.windowDays ? FATIGUE.beforeEuropeDrop : 0));
+    return xg(h * f(r.fatigue.home), a * f(r.fatigue.away)); }],
   ["Market: opening odds (avg)", (r) => O[`${r.s}:${r.id}`].avgOpen],
   ["Market: Pinnacle opening", (r) => O[`${r.s}:${r.id}`].open ?? O[`${r.s}:${r.id}`].avgOpen],
   ["Market: Pinnacle closing", (r) => O[`${r.s}:${r.id}`].close ?? O[`${r.s}:${r.id}`].avgOpen],
