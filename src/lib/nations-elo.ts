@@ -15,7 +15,16 @@ export type EloMatch = {
   tier: "A" | "B" | "C" | "D" | null;
 };
 
-export type Prediction = { id: string; home: number; draw: number; away: number; score: [number, number]; homeRating: number; awayRating: number };
+export type Prediction = {
+  id: string; home: number; draw: number; away: number;
+  /** Likeliest scoreline with the likeliest result (agrees with the bar). */
+  score: [number, number];
+  homeRating: number; awayRating: number;
+  /** Three likeliest exact scores, P(3+ goals), P(both teams score). */
+  top?: { score: [number, number]; p: number }[];
+  over25?: number;
+  btts?: number;
+};
 
 export const SEED: Record<"A" | "B" | "C" | "D", number> = { A: 1750, B: 1600, C: 1450, D: 1300 };
 const DEFAULT_SEED = 1500;
@@ -35,16 +44,38 @@ const factorials = [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800];
 const poisson = (k: number, l: number) => (Math.exp(-l) * l ** k) / factorials[k]!;
 const MAX_GOALS = 10;
 
-/** Win/draw/loss and most likely score from independent Poisson goals. */
-export function outcome(lh: number, la: number) {
-  let home = 0, draw = 0, away = 0, best = 0, score: [number, number] = [0, 0];
+/** Win/draw/loss only (used inside the goal-split search, so kept cheap). */
+function outcomeLite(lh: number, la: number) {
+  let home = 0, draw = 0, away = 0;
   for (let i = 0; i <= MAX_GOALS; i++) for (let j = 0; j <= MAX_GOALS; j++) {
     const p = poisson(i, lh) * poisson(j, la);
     if (i > j) home += p; else if (i === j) draw += p; else away += p;
-    if (p > best) { best = p; score = [i, j]; }
   }
   const total = home + draw + away;
-  return { home: home / total, draw: draw / total, away: away / total, score };
+  return { home: home / total, draw: draw / total, away: away / total };
+}
+
+/**
+ * Win/draw/loss from independent Poisson goals, plus the headline score: the likeliest scoreline among those with the
+ * likeliest result, so it agrees with the bar (the single likeliest scoreline is 1-1 or 1-0 almost every time).
+ * Also the three likeliest scores, P(3+ goals) and P(both teams score).
+ */
+export function outcome(lh: number, la: number) {
+  let home = 0, draw = 0, away = 0, over = 0, both = 0;
+  const grid: { score: [number, number]; p: number }[] = [];
+  for (let i = 0; i <= MAX_GOALS; i++) for (let j = 0; j <= MAX_GOALS; j++) {
+    const p = poisson(i, lh) * poisson(j, la);
+    grid.push({ score: [i, j], p });
+    if (i > j) home += p; else if (i === j) draw += p; else away += p;
+    if (i + j >= 3) over += p;
+    if (i > 0 && j > 0) both += p;
+  }
+  const total = home + draw + away;
+  grid.sort((a, b) => b.p - a.p);
+  const res = { home: home / total, draw: draw / total, away: away / total };
+  const pick = pickOf(res);
+  const score = grid.find((g) => Math.sign(g.score[0] - g.score[1]) === pick)!.score;
+  return { ...res, score, top: grid.slice(0, 3).map((g) => ({ score: g.score, p: g.p / total })), over25: over / total, btts: both / total };
 }
 
 /**
@@ -55,7 +86,7 @@ export function goalsFor(exp: number, totalGoals: number) {
   let lo = 0.02, hi = 0.98;
   for (let i = 0; i < 40; i++) {
     const s = (lo + hi) / 2;
-    const o = outcome(totalGoals * s, totalGoals * (1 - s));
+    const o = outcomeLite(totalGoals * s, totalGoals * (1 - s));
     if (o.home + o.draw / 2 < exp) lo = s; else hi = s;
   }
   const s = (lo + hi) / 2;
@@ -100,7 +131,7 @@ export function runElo(matches: EloMatch[], backtestFrom = "2024-01-01", opts: E
   for (const m of sorted) {
     const rh = rating(m.homeId, m.tier), ra = rating(m.awayId, m.tier);
     const p = predict(rh, ra, m.neutral, totalGoals, homeAdv);
-    predictions.set(m.id, { id: m.id, home: p.home, draw: p.draw, away: p.away, score: p.score, homeRating: Math.round(rh), awayRating: Math.round(ra) });
+    predictions.set(m.id, { id: m.id, home: p.home, draw: p.draw, away: p.away, score: p.score, homeRating: Math.round(rh), awayRating: Math.round(ra), top: p.top, over25: p.over25, btts: p.btts });
     if (m.hg == null || m.ag == null) continue;
     if (m.date >= backtestFrom) {
       backtest.n++;

@@ -99,33 +99,36 @@ export function buildRatings(
 
   const pa = new Map(list.map((id) => [id, priorOf(id)[0]]));
   const pd = new Map(list.map((id) => [id, priorOf(id)[1]]));
-  let att = new Map(pa), def = new Map(pd);
+  // Dense arrays + one pass over the matches per update (O(matches), not O(teams x matches)); same sums as team by team.
+  const ix = new Map(list.map((id, i) => [id, i]));
+  const T = list.length;
+  const PA = Float64Array.from(list, (id) => pa.get(id)!), PD = Float64Array.from(list, (id) => pd.get(id)!);
+  let A = Float64Array.from(PA), D = Float64Array.from(PD);
+  const R = done.length;
+  const H = new Int32Array(R), W = new Int32Array(R), WT = new Float64Array(R), OH = new Float64Array(R), OA = new Float64Array(R);
+  done.forEach((f, r) => { H[r] = ix.get(f.home)!; W[r] = ix.get(f.away)!; WT[r] = wt.get(f)!; OH[r] = obsH(f); OA[r] = obsA(f); });
+  const num = new Float64Array(T), den = new Float64Array(T);
   for (let it = 0; it < MODEL.iterations && n > 0; it++) {
-    const nextAtt = new Map<number, number>();
-    for (const id of list) {
-      let num = K * mu * pa.get(id)!, den = K * mu;
-      for (const f of done) {
-        const w = wt.get(f)!;
-        if (f.home === id) { num += w * obsH(f); den += w * mu * ha * def.get(f.away)!; }
-        if (f.away === id) { num += w * obsA(f); den += w * mu * def.get(f.home)!; }
-      }
-      nextAtt.set(id, num / den);
+    for (let t = 0; t < T; t++) { num[t] = K * mu * PA[t]!; den[t] = K * mu; }
+    for (let r = 0; r < R; r++) {
+      const h = H[r]!, a = W[r]!, w = WT[r]!;
+      num[h]! += w * OH[r]!; den[h]! += w * mu * ha * D[a]!;
+      num[a]! += w * OA[r]!; den[a]! += w * mu * D[h]!;
     }
-    const am = mean([...nextAtt.values()]);
-    att = new Map([...nextAtt].map(([id, v]) => [id, v / am]));
-    const nextDef = new Map<number, number>();
-    for (const id of list) {
-      let num = K * mu * pd.get(id)!, den = K * mu;
-      for (const f of done) {
-        const w = wt.get(f)!;
-        if (f.home === id) { num += w * obsA(f); den += w * mu * att.get(f.away)!; }
-        if (f.away === id) { num += w * obsH(f); den += w * mu * ha * att.get(f.home)!; }
-      }
-      nextDef.set(id, num / den);
+    let s = 0;
+    for (let t = 0; t < T; t++) { num[t] = num[t]! / den[t]!; s += num[t]!; }
+    A = Float64Array.from(num, (v) => v / (s / T));
+    for (let t = 0; t < T; t++) { num[t] = K * mu * PD[t]!; den[t] = K * mu; }
+    for (let r = 0; r < R; r++) {
+      const h = H[r]!, a = W[r]!, w = WT[r]!;
+      num[h]! += w * OA[r]!; den[h]! += w * mu * A[a]!;
+      num[a]! += w * OH[r]!; den[a]! += w * mu * ha * A[h]!;
     }
-    const dm = mean([...nextDef.values()]);
-    def = new Map([...nextDef].map(([id, v]) => [id, v / dm]));
+    s = 0;
+    for (let t = 0; t < T; t++) { num[t] = num[t]! / den[t]!; s += num[t]!; }
+    D = Float64Array.from(num, (v) => v / (s / T));
   }
+  const att = new Map(list.map((id, i) => [id, A[i]!])), def = new Map(list.map((id, i) => [id, D[i]!]));
   return { mu, homeAdv: ha, att, def, avgH: mu * ha, avgA: mu };
 }
 
@@ -150,6 +153,18 @@ export function outcomeFromXg(xgH: number, xgA: number): Prediction {
   const score = grid.find((g) => Math.sign(g.score[0] - g.score[1]) === pick)!.score;
   const top = grid.slice(0, 3).map((g) => ({ score: g.score, p: g.p / tot }));
   return { home: pH / tot, draw: pD / tot, away: pA / tot, xgH, xgA, score, top, over25: over / tot, btts: both / tot };
+}
+
+/** Likeliest scoreline with a given result (1 home win, 0 draw, -1 away win) under independent Poisson goals. */
+export function scoreWithResult(xgH: number, xgA: number, pick: number): [number, number] {
+  let best: [number, number] = pick > 0 ? [1, 0] : pick < 0 ? [0, 1] : [1, 1], bp = -1;
+  for (let i = 0; i <= 7; i++)
+    for (let j = 0; j <= 7; j++) {
+      if (Math.sign(i - j) !== pick) continue;
+      const p = poisson(i, xgH) * poisson(j, xgA);
+      if (p > bp) { bp = p; best = [i, j]; }
+    }
+  return best;
 }
 
 export function predictMatch(model: RatingModel, home: number, away: number): Prediction {
