@@ -266,7 +266,7 @@ const dict = {
   allLeagues: { ar: "كل الدوريات", en: "All leagues" },
   prevWeek: { ar: "الأسبوع اللي فات", en: "Previous week" },
   nextWeek: { ar: "الأسبوع الجاي", en: "Next week" },
-  leagueModelNote: { ar: "التوقعات من نموذج Elo مبني على نتايج الدوري من 2021، وكل ماتش اتوقّع قبل ما نتيجته تتحسب.", en: "Predictions come from an Elo model built on the league's results since 2021; each match was predicted before its result counted." },
+  leagueModelNote: { ar: "التوقعات من دمج نموذج Elo مع نموذج قوة الهجوم والدفاع (بيدّي الماتشات الأحدث وزن أكبر)، مبنيين على نتايج الدوري في آخر مواسم. كل ماتش اتوقّع قبل ما نتيجته تتحسب. الدوري السعودي لسه بنموذج Elo لوحده.", en: "Predictions blend an Elo model with an attack/defence model that weights recent matches more, both built on the league's recent seasons; each match was predicted before its result counted. The Saudi league still uses Elo alone." },
   egyptLeague: { ar: "الدوري المصري", en: "Egyptian Premier League" },
   egyptCountry: { ar: "مصر", en: "Egypt" },
   egyptSoon: { ar: "قريبًا. ESPN مش بيغطّي الدوري المصري، ومحتاجين مصدر بيانات مدفوع للموسم الحالي.", en: "Coming soon. ESPN doesn't cover it, and the current season needs a paid data source." },

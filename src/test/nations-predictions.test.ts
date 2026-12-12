@@ -15,7 +15,12 @@ describe("Nations League Elo", () => {
     const o = outcome(1.5, 1.1);
     expect(o.home + o.draw + o.away).toBeCloseTo(1);
     expect(o.home).toBeGreaterThan(o.away);
-    expect(o.score).toEqual([1, 1]);
+    // Headline score follows the favourite (the single likeliest scoreline here would be 1-1).
+    expect(o.score).toEqual([1, 0]);
+    expect(o.top[0]!.score).toEqual([1, 1]);
+    expect(o.top).toHaveLength(3);
+    expect(o.over25).toBeGreaterThan(0.3);
+    expect(o.btts).toBeGreaterThan(0.3);
   });
   it("splits goals so the Poisson model matches the Elo expectancy", () => {
     const [lh, la] = goalsFor(0.7, 2.6);

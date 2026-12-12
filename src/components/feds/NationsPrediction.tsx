@@ -64,6 +64,13 @@ export function PredictionPanel({ p, match, note }: { p: Prediction | undefined;
           <div className="num mt-1 text-2xl font-bold" dir="ltr"><span className="text-primary">{p.homeRating}</span> · <span className="text-accent">{p.awayRating}</span></div>
         </div>
       </div>
+      {p.top && (
+        <div className="num flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground" dir="ltr">
+          <span>{t("topScores")}: {p.top.map((s) => `${s.score[0]}-${s.score[1]} (${pct(s.p)})`).join(" · ")}</span>
+          {p.over25 != null && <span>{t("over25")} {pct(p.over25)}</span>}
+          {p.btts != null && <span>{t("btts")} {pct(p.btts)}</span>}
+        </div>
+      )}
       {match.state === "post" && <PredictionBar p={p} match={match} />}
       <p className="text-xs text-muted-foreground">{note ?? t("nationsModelNote")}</p>
     </div>

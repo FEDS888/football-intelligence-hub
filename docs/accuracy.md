@@ -110,3 +110,22 @@ probability bar's favourite in half of them. It is now the likeliest scoreline a
 exact score 10.1% → 9.8%, result agreeing with the outcome 50.0% → 54.5%. The match window also lists the three likeliest
 scores, P(3+ goals) and P(both teams score). A draw is rarely the single likeliest result, so the headline is rarely a draw;
 the draw chance is on the bar and in the top scores.
+
+### Update: other leagues and the Nations League (December 2026)
+**Headline score everywhere**: the Elo-based predictions (other leagues, Nations League) used the single likeliest
+scoreline, which is 1-1 or 1-0 almost every time; they now use the likeliest scoreline with the likeliest result, plus the
+three likeliest scores, P(3+ goals) and P(both teams score), as for the Premier League.
+
+**LaLiga, Serie A, Bundesliga, Ligue 1** (`src/lib/league-model.ts`): 50/50 blend of a club Elo (k 20, home edge 50) and
+the Poisson attack/defence model fitted on the last seasons with a 365-day recency half-life, refitted weekly.
+Backtest on openfootball results (CC0; 2022-23 → 2025-26, 5,551 matches; blend picked leave-one-season-out):
+
+| | RPS | log loss | right result |
+|---|---|---|---|
+| old: Elo k 12, home edge 30 | 0.2019 | 0.9952 | 52.4% |
+| new blend | 0.2006 | 0.9903 | 52.5% |
+
+Better in every season; by league LaLiga 0.2001 → 0.1978, Bundesliga 0.2038 → 0.2020, Serie A and Ligue 1 about level.
+European fixture congestion was tested on these leagues too (European results mapped from openfootball) and did not help
+(leave-one-season-out picked no effect), so it is Premier League only. The Saudi league has no backtest data and keeps
+the old Elo. `buildRatings` now runs over dense arrays (same results, ~2× faster) and league results are cached 2 minutes.

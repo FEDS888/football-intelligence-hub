@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CLUB_ELO, LEAGUES, leagueEloMatches, normalizeLeagueMatches, normalizeTable, type LeagueId, type LeagueMatch, type LeagueRow, type RawLeagueStanding } from "./leagues";
 import { normalizeEvents, normalizeLineups, normalizeStats, type Lineup, type MatchEvent, type NationsStat, type RawEvent, type RawKeyEvent, type RawRoster, type RawStat } from "./nations";
 import { pickOf, runElo, type Prediction } from "./nations-elo";
+import { blendedLeague } from "./league-model";
 
 // Server-only ESPN reads for domestic leagues (no key needed). Same caching rules as the Nations League feed.
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -16,6 +17,7 @@ async function espn<T>(url: string, ttl = 120_000): Promise<T> {
   return data;
 }
 
+const BLENDED = new Set<LeagueId>(["esp.1", "ita.1", "ger.1", "fra.1"]);
 const LEAGUE_IDS = LEAGUES.map((l) => l.id) as [LeagueId, ...LeagueId[]];
 /** European and Saudi seasons start in August: before July we are still in last year's season. */
 export const currentSeason = (now = new Date()) => (now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1);
@@ -45,32 +47,44 @@ export type LeagueData = {
 export const getLeague = createServerFn({ method: "GET" })
   .inputValidator((d: { league: LeagueId }) => z.object({ league: z.enum(LEAGUE_IDS) }).parse(d))
   .handler(async ({ data }): Promise<LeagueData> => {
-    const season = currentSeason();
-    const errors: string[] = [];
-    // Three earlier seasons give Elo enough history; season + 1 holds the second half of this season.
-    const [events, standings] = await Promise.allSettled([
-      years(data.league, [season - 2, season - 1, season, season + 1]),
-      espn<{ children?: RawLeagueStanding[] }>(`https://site.api.espn.com/apis/v2/sports/soccer/${data.league}/standings?season=${season}`),
-    ]);
-    const all = events.status === "fulfilled" ? events.value : (errors.push("fixtures"), []);
-    const table = standings.status === "fulfilled" ? normalizeTable(standings.value.children) : (errors.push("standings"), []);
-    const matches = normalizeLeagueMatches(all, season);
-    const ids = new Set(matches.map((m) => m.id));
-    const elo = runElo(leagueEloMatches(all), "9999", CLUB_ELO);
-    const backtest = { n: 0, correct: 0 };
-    for (const m of matches) {
-      const p = elo.predictions.get(m.id);
-      if (!p || m.state !== "post" || m.hs == null || m.as == null) continue;
-      backtest.n++;
-      if (pickOf(p) === Math.sign(Number(m.hs) - Number(m.as))) backtest.correct++;
-    }
-    if (!matches.length && !errors.length) errors.push("empty");
-    return {
-      league: data.league, season, table, matches,
-      predictions: [...elo.predictions.values()].filter((p) => ids.has(p.id)),
-      backtest, errors, fetchedAt: new Date().toISOString(),
-    };
+    // The model runs over ~3 seasons of matches; keep each league's result for 2 minutes (same as the feed cache).
+    const hit = computed.get(data.league);
+    if (hit && Date.now() - hit.at < 120_000) return hit.data;
+    const out = await computeLeague(data.league);
+    if (!out.errors.length) computed.set(data.league, { at: Date.now(), data: out });
+    return out;
   });
+
+const computed = new Map<LeagueId, { at: number; data: LeagueData }>();
+async function computeLeague(league: LeagueId): Promise<LeagueData> {
+  const data = { league };
+  const season = currentSeason();
+  const errors: string[] = [];
+  // Three earlier seasons give Elo enough history; season + 1 holds the second half of this season.
+  const [events, standings] = await Promise.allSettled([
+    years(data.league, [season - 2, season - 1, season, season + 1]),
+    espn<{ children?: RawLeagueStanding[] }>(`https://site.api.espn.com/apis/v2/sports/soccer/${data.league}/standings?season=${season}`),
+  ]);
+  const all = events.status === "fulfilled" ? events.value : (errors.push("fixtures"), []);
+  const table = standings.status === "fulfilled" ? normalizeTable(standings.value.children) : (errors.push("standings"), []);
+  const matches = normalizeLeagueMatches(all, season);
+  const ids = new Set(matches.map((m) => m.id));
+  // Tested leagues use the Elo + Poisson blend (league-model.ts); the Saudi league has no backtest data, so Elo alone.
+  const elo = BLENDED.has(data.league) ? blendedLeague(leagueEloMatches(all), ids) : runElo(leagueEloMatches(all), "9999", CLUB_ELO);
+  const backtest = { n: 0, correct: 0 };
+  for (const m of matches) {
+    const p = elo.predictions.get(m.id);
+    if (!p || m.state !== "post" || m.hs == null || m.as == null) continue;
+    backtest.n++;
+    if (pickOf(p) === Math.sign(Number(m.hs) - Number(m.as))) backtest.correct++;
+  }
+  if (!matches.length && !errors.length) errors.push("empty");
+  return {
+    league: data.league, season, table, matches,
+    predictions: [...elo.predictions.values()].filter((p) => ids.has(p.id)),
+    backtest, errors, fetchedAt: new Date().toISOString(),
+  };
+}
 
 export const getLeagueMatch = createServerFn({ method: "GET" })
   .inputValidator((d: { league: LeagueId; id: string }) => z.object({ league: z.enum(LEAGUE_IDS), id: z.string().regex(/^\d{1,12}$/) }).parse(d))
