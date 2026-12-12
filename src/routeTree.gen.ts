@@ -20,6 +20,7 @@ import { Route as MyTeamRouteImport } from './routes/my-team'
 import { Route as NationsLeagueRouteImport } from './routes/nations-league'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as TableRouteImport } from './routes/table'
 import { Route as LeaguesIndexRouteImport } from './routes/leagues/index'
 import { Route as LeaguesLeagueRouteImport } from './routes/leagues/$league'
@@ -81,6 +82,11 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TableRoute = TableRouteImport.update({
   id: '/table',
   path: '/table',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/nations-league': typeof NationsLeagueRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/studio': typeof StudioRoute
   '/table': typeof TableRoute
   '/leagues/$league': typeof LeaguesLeagueRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/nations-league': typeof NationsLeagueRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/studio': typeof StudioRoute
   '/table': typeof TableRoute
   '/leagues/$league': typeof LeaguesLeagueRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/nations-league': typeof NationsLeagueRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/studio': typeof StudioRoute
   '/table': typeof TableRoute
   '/leagues/$league': typeof LeaguesLeagueRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/nations-league'
     | '/privacy'
     | '/signup'
+    | '/studio'
     | '/table'
     | '/leagues/$league'
     | '/players/$playerId'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/nations-league'
     | '/privacy'
     | '/signup'
+    | '/studio'
     | '/table'
     | '/leagues/$league'
     | '/players/$playerId'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/nations-league'
     | '/privacy'
     | '/signup'
+    | '/studio'
     | '/table'
     | '/leagues/$league'
     | '/players/$playerId'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   NationsLeagueRoute: typeof NationsLeagueRoute
   PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
+  StudioRoute: typeof StudioRoute
   TableRoute: typeof TableRoute
   LeaguesLeagueRoute: typeof LeaguesLeagueRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
@@ -317,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/table': {
       id: '/table'
       path: '/table'
@@ -367,6 +387,7 @@ const rootRouteChildren: RootRouteChildren = {
   NationsLeagueRoute: NationsLeagueRoute,
   PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,
+  StudioRoute: StudioRoute,
   TableRoute: TableRoute,
   LeaguesLeagueRoute: LeaguesLeagueRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,

@@ -1,4 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { useIsTeamMember } from "@/lib/team";
 import type { ReactNode } from "react";
 import { BarChart3, FlaskConical, Briefcase } from "lucide-react";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -23,6 +24,7 @@ function modeFor(path: string) {
 function UserMenu() {
   const { t } = useI18n();
   const { user, loading, signOut } = useAuth();
+  const { isMember } = useIsTeamMember();
   if (loading) return null;
   if (!user) {
     return (
@@ -33,6 +35,7 @@ function UserMenu() {
   }
   return (
     <div className="flex items-center gap-2">
+      {isMember && <Button asChild variant="ghost" size="sm"><Link to="/studio">{t("studio")}</Link></Button>}
       <Link to="/account" className="hidden max-w-[10rem] truncate text-xs text-muted-foreground hover:text-foreground md:inline" dir="ltr" title={`${t("signedInAs")} ${user.email ?? ""}`}>
         {user.email}
       </Link>

@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Share2 } from "lucide-react";
 import { ClubBadge, PlayerKit } from "@/components/feds/Kit";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,13 @@ const isRtl = (s: string) => /^[^A-Za-z؀-ۿ]*[؀-ۿ]/.test(s);
 /** Keeps numbers and Latin runs in one piece inside Arabic text (Unicode isolate). */
 const iso = (s: string | number) => `⁦${s}⁩`;
 
-function T({ x, y, size, color = TEXT, weight = 700, anchor = "middle", children }: { x: number; y: number; size: number; color?: string; weight?: number; anchor?: "start" | "middle" | "end"; children: string }) {
-  return <text x={x} y={y} fontSize={size} fill={color} fontWeight={weight} textAnchor={anchor} fontFamily={FONT} direction={isRtl(children) ? "rtl" : "ltr"}>{children}</text>;
+/** Arabic sentences stay right-to-left even when they start with an English name; Latin/number runs are isolated. */
+const forRtl = (s: string) => s.replace(/[A-Za-z0-9][A-Za-z0-9 .'’%:+\-–]*[A-Za-z0-9%]|[A-Za-z0-9]/g, (m) => iso(m));
+const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
+
+function T({ x, y, size, color = TEXT, weight = 700, anchor = "middle", rtl, children }: { x: number; y: number; size: number; color?: string; weight?: number; anchor?: "start" | "middle" | "end"; rtl?: boolean; children: string }) {
+  const r = rtl ?? isRtl(children);
+  return <text x={x} y={y} fontSize={size} fill={color} fontWeight={weight} textAnchor={anchor} fontFamily={FONT} direction={r ? "rtl" : "ltr"}>{r ? forRtl(children) : children}</text>;
 }
 
 function Frame({ children, footer }: { children: ReactNode; footer: string }) {
@@ -119,61 +124,109 @@ export function SquadShareCard({ gw, xi, total, labels }: { gw: number; xi: Shar
   );
 }
 
+/** Draws a card off-screen and returns it as a PNG. */
+export async function cardToPng(card: ReactElement): Promise<Blob> {
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(card));
+    const svg = host.querySelector("svg");
+    if (!svg) throw new Error("card not rendered");
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    canvas.getContext("2d")!.drawImage(img, 0, 0, W, H);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+    if (!blob) throw new Error("png failed");
+    return blob;
+  } finally {
+    root.unmount();
+    host.remove();
+  }
+}
+
+/** Shares the files (phones) or downloads them one by one (computers). */
+export async function shareOrDownload(files: File[]) {
+  if (navigator.canShare?.({ files })) {
+    await navigator.share({ files }).catch(() => {});
+    return;
+  }
+  for (const file of files) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 /** Turns the given SVG card into a PNG and shares it (phones) or downloads it (computers). */
 export function ShareImageButton({ card, fileName, size = "sm" }: { card: () => ReactElement; fileName: string; size?: "sm" | "default" }) {
   const { t } = useI18n();
-  const host = useRef<HTMLDivElement | null>(null);
-  const [node, setNode] = useState<ReactElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-
   const make = async () => {
     setBusy(true);
     setFailed(false);
     try {
-      flushSync(() => setNode(card()));
-      const svg = host.current?.querySelector("svg");
-      if (!svg) throw new Error("card not rendered");
-      const xml = new XMLSerializer().serializeToString(svg);
-      const img = new Image();
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-      await img.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = W;
-      canvas.height = H;
-      canvas.getContext("2d")!.drawImage(img, 0, 0, W, H);
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-      if (!blob) throw new Error("png failed");
-      const file = new File([blob], `${fileName}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] }).catch(() => {});
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-      }
+      const blob = await cardToPng(card());
+      await shareOrDownload([new File([blob], `${fileName}.png`, { type: "image/png" })]);
     } catch (e) {
       console.error("[share] image failed", e);
       setFailed(true);
     } finally {
-      setNode(null);
       setBusy(false);
     }
   };
-
   return (
     <>
-      <Button type="button" variant="outline" size={size} onClick={() => void make()} disabled={busy} title={failed ? t("shareFailed") : undefined}>
+      <Button type="button" variant="outline" size={size} onClick={() => void make()} disabled={busy}>
         <Share2 />{busy ? t("shareMaking") : t("shareImage")}
       </Button>
       {failed && <span role="alert" className="text-xs text-destructive">{t("shareFailed")}</span>}
-      {node && typeof document !== "undefined" && createPortal(
-        <div ref={host} aria-hidden style={{ position: "fixed", left: -10000, top: 0, width: W, height: H, pointerEvents: "none" }}>{node}</div>,
-        document.body,
-      )}
     </>
+  );
+}
+
+/** Splits text into lines of about `max` characters on word boundaries (SVG has no automatic wrapping). */
+export function wrap(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of text.split(/\s+/)) {
+    if (cur && (cur + " " + w).length > max) { lines.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** Insight card: one surprising number, a headline and two or three lines of context. */
+export function InsightShareCard({ tag, value, headline, detail, teamCode, short, player, note }: {
+  tag: string; value: string; headline: string; detail: string; teamCode?: number | undefined; short?: string | undefined;
+  player?: { pos: number } | undefined; note: string;
+}) {
+  const head = wrap(headline, 26).slice(0, 3);
+  const body = wrap(detail, 40).slice(0, 5);
+  const rtl = hasArabic(headline);
+  const pill = Math.min(880, 80 + tag.length * 22);
+  return (
+    <Frame footer={note}>
+      <rect x={60} y={200} width={960} height={1030} rx={36} fill={CARD} />
+      <rect x={540 - pill / 2} y={240} width={pill} height={60} rx={30} fill={GREEN} />
+      <T x={540} y={282} size={30} color={BG} weight={900}>{tag}</T>
+      <svg x={390} y={340} width={300} height={300}>
+        {player ? <PlayerKit teamCode={teamCode} short={short} goalkeeper={player.pos === 1} className="" /> : <ClubBadge teamCode={teamCode} short={short} className="" />}
+      </svg>
+      <T x={540} y={760} size={110} color={GREEN} weight={900}>{value}</T>
+      {head.map((l, i) => <T key={`h${i}`} x={540} y={850 + i * 60} size={50} rtl={rtl}>{l}</T>)}
+      {body.map((l, i) => <T key={`b${i}`} x={540} y={850 + head.length * 60 + 30 + i * 44} size={32} color={MUTED} weight={500} rtl={rtl}>{l}</T>)}
+    </Frame>
   );
 }

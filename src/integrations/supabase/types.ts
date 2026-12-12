@@ -32,6 +32,12 @@ export type Database = {
         }
         Relationships: []
       }
+      team_members: {
+        Row: { added_at: string; user_id: string }
+        Insert: { added_at?: string; user_id: string }
+        Update: { added_at?: string; user_id?: string }
+        Relationships: []
+      }
       my_fpl_team: {
         Row: {
           fpl_team_id: number
