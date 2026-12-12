@@ -171,6 +171,11 @@ export function MatchDialog({ fixture, b, pred, news, onClose }: { fixture: Fixt
             <div className="mt-3">
               <div className="mb-1 text-center text-xs text-muted-foreground">{t("prediction")} · {t("likelyScore")} {pred.score[0]}-{pred.score[1]}</div>
               <ProbBar h={pred.home} d={pred.draw} a={pred.away} />
+              <div className="num mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground" dir="ltr">
+                <span>{t("topScores")}: {pred.top.map((s) => `${s.score[0]}-${s.score[1]} (${Math.round(s.p * 100)}%)`).join(" · ")}</span>
+                <span>{t("over25")} {Math.round(pred.over25 * 100)}%</span>
+                <span>{t("btts")} {Math.round(pred.btts * 100)}%</span>
+              </div>
               {news && <TeamNewsPanel c={news} home={h} away={a} />}
               <div className="mt-3 flex justify-center">
                 <ShareImageButton fileName={`FEDS-${h.short}-${a.short}-GW${fixture.event}`} card={() => (
