@@ -71,3 +71,33 @@ export function teamXgByFixture(
   return out;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Team xG from the stored table (src/lib/team-xg-data.ts). An entry counts only when its teams match the fixture,
+ * so ids reused by a new season never pick up last season's numbers.
+ */
+export function storedTeamXg(
+  fixtures: { id: number; home: number; away: number; finished: boolean }[],
+  stored: Record<number, [number, number, number, number]>,
+): Map<number, { xgH: number; xgA: number }> {
+  const out = new Map<number, { xgH: number; xgA: number }>();
+  for (const f of fixtures) {
+    const s = f.finished ? stored[f.id] : undefined;
+    if (s && s[0] === f.home && s[1] === f.away) out.set(f.id, { xgH: s[2], xgA: s[3] });
+  }
+  return out;
+}
+
+/**
+ * Gameweeks whose finished fixtures still lack stored xG, newest first, capped. Each live file is ~0.5 MB of JSON,
+ * so a request reads at most `max` of them; older gaps fall back to goals until the stored table is refreshed.
+ */
+export function gameweeksToFetch(
+  fixtures: { id: number; event: number | null; finished: boolean }[],
+  have: Map<number, unknown>,
+  max: number,
+): number[] {
+  const gws = new Set<number>();
+  for (const f of fixtures) if (f.finished && f.event != null && !have.has(f.id)) gws.add(f.event);
+  return [...gws].sort((a, b) => b - a).slice(0, max);
+}
