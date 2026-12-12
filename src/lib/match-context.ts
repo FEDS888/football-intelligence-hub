@@ -1,6 +1,6 @@
 // Team news on top of the team-level match model: injuries/suspensions (FPL flags) before the lineups are out,
 // and the official starting XIs once they are announced (~1 hour before kick-off). Pure functions, see match-context.test.ts.
-import { predictMatch, type Prediction, type RatingModel } from "./predict";
+import { outcomeFromXg, predictMatch, type Prediction, type RatingModel } from "./predict";
 import { availability, buildImpacts, simulateLineup, usualXI, type PlayerImpact } from "./whatif";
 import type { Bootstrap, Fixture, Player } from "./types";
 
@@ -16,7 +16,42 @@ export type SideNews = {
   doubtful: Player[];
 };
 
-export type MatchContext = { pred: Prediction; base: Prediction; home: SideNews; away: SideNews };
+export type MatchContext = {
+  /** Final forecast: team ratings + team news + squad value. */
+  pred: Prediction;
+  /** Team ratings only. */
+  base: Prediction;
+  home: SideNews;
+  away: SideNews;
+  /** Multiplier on home xG (and divisor on away xG) from the FPL price of each side's XI; 1 = no effect. */
+  priceFactor: number;
+};
+
+/**
+ * FPL prices as a second, independent opinion of squad quality (FPL sets them from pre-season expectations and the
+ * crowd moves them). Home xG is multiplied, and away xG divided, by (home XI price / away XI price)^exponent.
+ * Chosen leave-one-season-out on 2023-26 (1,140 matches), stronger in the first 10 gameweeks when the ratings know least:
+ * with the announced XI RPS 0.1995 -> 0.1976, log loss 0.9794 -> 0.9724. See docs/accuracy.md.
+ */
+export const PRICE = {
+  earlyRounds: 10,
+  /** Exponent with the announced XI (price of the 11 starters). */
+  official: { early: 0.7, late: 0.3 },
+  /** Exponent before lineups (price of the 11 most expensive available players: 1 GK + 10 outfield). */
+  expected: { early: 0.6, late: 0.1 },
+} as const;
+
+const sumCost = (xi: Player[]) => xi.reduce((s, p) => s + p.cost, 0);
+/** Price of the 11 most expensive players: best-paid goalkeeper plus the 10 best-paid outfield players. */
+export function topXIPrice(squad: Player[]): number {
+  const gk = squad.filter((p) => p.pos === 1).sort((a, b) => b.cost - a.cost).slice(0, 1);
+  const of = squad.filter((p) => p.pos !== 1).sort((a, b) => b.cost - a.cost).slice(0, 10);
+  return gk.length === 1 && of.length === 10 ? sumCost([...gk, ...of]) : 0;
+}
+export function priceFactor(homePrice: number, awayPrice: number, exponent: number): number {
+  return homePrice > 0 && awayPrice > 0 ? Math.pow(homePrice / awayPrice, exponent) : 1;
+}
+const applyFactor = (p: Prediction, k: number) => (k === 1 ? p : outcomeFromXg(p.xgH * k, p.xgA / k));
 
 const fit = (p: Player): Player => ({ ...p, status: "a", chance: 100 });
 const NONE: SideNews = { source: "none", out: [], doubtful: [] };
@@ -69,7 +104,7 @@ export function adjustForTeamNews(args: {
     pred = simulateLineup({ before: pred, side, baseXI: base, newXI: next, impacts: args.impacts }).after;
     news[side] = { source, out, doubtful };
   }
-  return { pred, base: args.before, home: news.home, away: news.away };
+  return { pred, base: args.before, home: news.home, away: news.away, priceFactor: 1 };
 }
 
 /**
@@ -82,9 +117,22 @@ export function predictWithNews(
   ctx: { players: Player[]; impacts: Map<number, PlayerImpact>; round: number | null; lineups?: OfficialLineups | undefined },
 ): MatchContext {
   const before = predictMatch(model, f.home, f.away);
+  const plain: MatchContext = { pred: before, base: before, home: NONE, away: NONE, priceFactor: 1 };
+  if (f.started || f.finished) return plain;
   const official = ctx.lineups?.[f.id];
-  if (f.started || f.finished || (f.event !== ctx.round && !official)) return { pred: before, base: before, home: NONE, away: NONE };
-  return adjustForTeamNews({ before, home: squadOf(ctx.players, f.home), away: squadOf(ctx.players, f.away), impacts: ctx.impacts, official });
+  const inRound = f.event === ctx.round || !!official;
+  const c = inRound ? adjustForTeamNews({ before, home: squadOf(ctx.players, f.home), away: squadOf(ctx.players, f.away), impacts: ctx.impacts, official }) : plain;
+  // Squad value: the announced XI when both are known, otherwise the best-paid available XI (availability only matters
+  // for the round the FPL flags describe).
+  const early = (f.event ?? 99) <= PRICE.earlyRounds;
+  const roster = (team: number) => ctx.players.filter((p) => p.team === team && (!inRound || availability(p) > 0));
+  const byId = new Map(ctx.players.map((p) => [p.id, p]));
+  const xiPrice = (ids?: number[]) => (ids?.length === 11 && ids.every((id) => byId.has(id)) ? sumCost(ids.map((id) => byId.get(id)!)) : 0);
+  const oh = xiPrice(official?.home), oa = xiPrice(official?.away);
+  const k = oh && oa
+    ? priceFactor(oh, oa, early ? PRICE.official.early : PRICE.official.late)
+    : priceFactor(topXIPrice(roster(f.home)), topXIPrice(roster(f.away)), early ? PRICE.expected.early : PRICE.expected.late);
+  return { ...c, pred: applyFactor(c.pred, k), priceFactor: k };
 }
 
 /** Shared setup for pages that predict many fixtures. */

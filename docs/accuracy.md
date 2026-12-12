@@ -61,10 +61,34 @@ Walk-forward check with each match's real starting XI (`scripts/backtest.ts line
 | held-out 2024-26 (760 matches) | 0.2037 / 1.0018 / 51.7% | 0.2032 / 1.0004 / 52.6% |
 
 The dataset has no historical injury flags, so the pre-lineup (flags only) path is not backtested on its own; it uses the
-same model with less certain inputs. Live forecasts are logged as `poisson-xg-v3-news` next to `poisson-xg-v2`.
+same model with less certain inputs. Live forecasts are logged as `poisson-xg-v3` (team news + FPL prices) next to `poisson-xg-v2`.
 
 Tested again and still not used (no held-out gain, `scripts/backtest.ts hl` / `rest`):
 - Recency weighting (half-life 60-365 days): never better than equal weights; the season prior already handles early form.
 - Rest days between Premier League matches: tiny effect in the wrong direction (midweek European games, the usual cause
   of short rest, are not in the FPL data).
 Not modelled for lack of free data: manager changes, referees, weather, match importance.
+
+### Update: squad value from FPL prices + market yardstick (December 2026)
+FPL prices are a second, independent view of squad quality. Home xG is multiplied (away xG divided) by
+(home XI price / away XI price)^b (`PRICE` in `src/lib/match-context.ts`): with the announced XI b = 0.7 in GW1-10 and
+0.3 after; before lineups the 11 best-paid available players (1 GK + 10 outfield) with b = 0.6 / 0.1.
+Exponents chosen leave-one-season-out (each season scored with values picked on the other two):
+RPS 0.1995 → 0.1976, log loss 0.9794 → 0.9724 (announced XI); 0.1986 / 0.9757 before lineups.
+
+Yardstick: betting-market implied probabilities (football-data.co.uk historical files, overround removed). Used only to
+measure ourselves — never shown on the site, never a model input. `scripts/backtest-odds.py` + `scripts/backtest-bench.ts`.
+
+| 2023-24 → 2025-26, 1,140 matches | RPS | log loss | right result |
+|---|---|---|---|
+| FEDS team ratings only | 0.2000 | 0.9808 | 53.5% |
+| + team news (real XI) | 0.1995 | 0.9794 | 54.3% |
+| + FPL prices, before lineups | 0.1978 | 0.9733 | 54.1% |
+| + FPL prices, announced XI | 0.1973 | 0.9713 | 54.3% |
+| market, opening odds | 0.1955 | 0.9650 | 54.2% |
+| market, closing odds (sharpest) | 0.1940 | 0.9603 | 54.6% |
+
+In GW1-10 FEDS is now level with the closing market (RPS 0.1873 vs 0.1875); the remaining gap is mid/late season.
+Also tested, no out-of-sample gain: two-season fits with recency weighting (half-life 120-540 days), blending with a
+club Elo, and an ordered-logit stack/recalibration of all features. Market values from Transfermarkt were not used
+(its terms forbid scraping).

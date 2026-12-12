@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildRatings, outcomeFromXg, predictMatch } from "@/lib/predict";
-import { adjustForTeamNews, matchFixture, matchPlayer, matchXI, newsRound, normName, predictWithNews } from "@/lib/match-context";
+import { PRICE, adjustForTeamNews, matchFixture, matchPlayer, matchXI, newsRound, normName, priceFactor, predictWithNews, topXIPrice } from "@/lib/match-context";
 import { buildImpacts } from "@/lib/whatif";
 import type { Fixture, Player } from "@/lib/types";
 
@@ -129,5 +129,30 @@ describe("matching ESPN lineups to FPL", () => {
     expect(matchFixture({ kickoff: "2026-12-13T16:30Z", homeAbbr: "MUN", awayAbbr: "TOT", homeName: "Manchester United", awayName: "Tottenham Hotspur" }, [f], teams)?.id).toBe(77);
     expect(matchFixture({ kickoff: "2026-12-13T16:30Z", homeAbbr: "MU", awayAbbr: "SPU", homeName: "Manchester United", awayName: "Tottenham Hotspur" }, [f], teams)?.id).toBe(77);
     expect(matchFixture({ kickoff: "2026-12-20T16:30Z", homeAbbr: "MUN", awayAbbr: "TOT", homeName: "", awayName: "" }, [f], teams)).toBeNull();
+  });
+});
+
+describe("squad value (FPL prices)", () => {
+  it("prices the best-paid goalkeeper plus 10 outfield players", () => {
+    const sq = [mk(7, 1, { cost: 55 }), mk(7, 1, { cost: 40 }), ...Array.from({ length: 12 }, (_, i) => mk(7, 3, { cost: 50 + i }))];
+    expect(topXIPrice(sq)).toBe(55 + [61, 60, 59, 58, 57, 56, 55, 54, 53, 52].reduce((a, b) => a + b, 0));
+    expect(topXIPrice(sq.slice(0, 5))).toBe(0);
+  });
+  it("is neutral for equal prices and favours the dearer side", () => {
+    expect(priceFactor(800, 800, 0.5)).toBe(1);
+    expect(priceFactor(900, 600, 0.3)).toBeGreaterThan(1);
+    expect(priceFactor(0, 600, 0.3)).toBe(1);
+  });
+  it("moves the forecast toward the dearer squad, more strongly early in the season", () => {
+    const rich = squad(8).map((p) => ({ ...p, cost: 100 })), poor = squad(9).map((p) => ({ ...p, cost: 50 }));
+    const model = buildRatings([], [{ id: 8, name: "R" }, { id: 9, name: "P" }], {}, 1.2);
+    const ctx = { players: [...rich, ...poor], impacts: buildImpacts([...rich, ...poor]), round: 30 };
+    const f = (event: number): Fixture => ({ id: 5, event, kickoff: null, home: 8, away: 9, hs: null, as: null, finished: false, started: false, minutes: 0, hDiff: 3, aDiff: 3 });
+    const plain = predictMatch(model, 8, 9);
+    const early = predictWithNews(model, f(3), ctx), late = predictWithNews(model, f(30), ctx);
+    expect(early.priceFactor).toBeCloseTo(2 ** PRICE.expected.early, 8);
+    expect(late.priceFactor).toBeCloseTo(2 ** PRICE.expected.late, 8);
+    expect(early.pred.home).toBeGreaterThan(late.pred.home);
+    expect(late.pred.home).toBeGreaterThan(plain.home);
   });
 });

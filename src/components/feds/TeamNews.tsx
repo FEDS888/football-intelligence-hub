@@ -36,7 +36,7 @@ function Side({ team, n }: { team: Team; n: SideNews }) {
 export function TeamNewsPanel({ c, home, away }: { c: MatchContext; home: Team; away: Team }) {
   const { t } = useI18n();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
-  const changed = c.home.source !== "none" || c.away.source !== "none";
+  const changed = c.home.source !== "none" || c.away.source !== "none" || Math.abs(c.priceFactor - 1) > 0.01;
   if (!changed) return null;
   return (
     <div className="mt-3 rounded-xl border bg-card/60 p-3 text-xs">
@@ -45,6 +45,11 @@ export function TeamNewsPanel({ c, home, away }: { c: MatchContext; home: Team; 
       <p className="num mt-2 text-muted-foreground" dir="ltr">
         {t("newsBefore")}: {pct(c.base.home)} / {pct(c.base.draw)} / {pct(c.base.away)} → {t("newsAfter")}: {pct(c.pred.home)} / {pct(c.pred.draw)} / {pct(c.pred.away)}
       </p>
+      {Math.abs(c.priceFactor - 1) > 0.01 && (
+        <p className="num mt-1 text-muted-foreground">
+          {t("newsPrice")}: {c.priceFactor > 1 ? home.short : away.short} ×{Math.max(c.priceFactor, 1 / c.priceFactor).toFixed(2)} xG
+        </p>
+      )}
       <p className="mt-1 text-muted-foreground">{t("newsExplain")}</p>
     </div>
   );

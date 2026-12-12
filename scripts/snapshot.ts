@@ -13,8 +13,8 @@ import { mapBootstrap, mapFixtures, mapLive, teamXgByFixture } from "../src/lib/
 
 // v2: ratings fitted on goals blended with team xG (MODEL.goalsWeight), as on the site.
 const MATCH_MODEL = "poisson-xg-v2";
-/** Same model adjusted for injuries/suspensions (FPL flags); logged side by side so live accuracy can be compared. */
-const MATCH_MODEL_NEWS = "poisson-xg-v3-news";
+/** Same model + team news (FPL flags) + squad value (FPL prices); logged side by side so live accuracy can be compared. */
+const MATCH_MODEL_NEWS = "poisson-xg-v3";
 const FANTASY_MODEL = "fantasy-recent-v1";
 const BASE = "https://fantasy.premierleague.com/api";
 const dry = process.argv.includes("--dry");
