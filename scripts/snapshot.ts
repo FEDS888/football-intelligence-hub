@@ -9,12 +9,13 @@ import { createClient } from "@supabase/supabase-js";
 import { buildForecasts, recentMinutes } from "../src/lib/forecast";
 import { buildRatings, predictMatch, type Prediction } from "../src/lib/predict";
 import { newsContext, predictWithNews } from "../src/lib/match-context";
+import { loadEuroSchedule } from "../src/lib/europe";
 import { mapBootstrap, mapFixtures, mapLive, teamXgByFixture } from "../src/lib/fpl-map";
 
 // v2: ratings fitted on goals blended with team xG (MODEL.goalsWeight), as on the site.
 const MATCH_MODEL = "poisson-xg-v2";
-/** Same model adjusted for injuries/suspensions (FPL flags); logged side by side so live accuracy can be compared. */
-const MATCH_MODEL_NEWS = "poisson-xg-v3-news";
+/** Same model + team news (FPL flags) + squad value (FPL prices) + European fixture congestion; logged side by side so live accuracy can be compared. */
+const MATCH_MODEL_NEWS = "poisson-xg-v3";
 const FANTASY_MODEL = "fantasy-recent-v1";
 const BASE = "https://fantasy.premierleague.com/api";
 const dry = process.argv.includes("--dry");
@@ -68,7 +69,8 @@ async function main() {
     const now = Date.now();
     const model = buildRatings(fx, b.teams);
     const ahead = fx.filter((f) => f.event === next && !f.started && f.kickoff && Date.parse(f.kickoff) > now);
-    const news = { ...newsContext(b), round: next };
+    const euro = await loadEuroSchedule(b.teams, async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch(() => ({}));
+    const news = { ...newsContext(b, undefined, euro), round: next };
     const row = (f: (typeof ahead)[number], version: string, p: Prediction) => ({
       season, fixture_id: f.id, model_version: version, made_at: new Date().toISOString(), p_home: p.home, p_draw: p.draw, p_away: p.away,
       xg_home: p.xgH, xg_away: p.xgA, pred_home_goals: p.score[0], pred_away_goals: p.score[1],

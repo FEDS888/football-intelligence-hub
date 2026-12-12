@@ -1,8 +1,9 @@
 // Team news on top of the team-level match model: injuries/suspensions (FPL flags) before the lineups are out,
 // and the official starting XIs once they are announced (~1 hour before kick-off). Pure functions, see match-context.test.ts.
-import { predictMatch, type Prediction, type RatingModel } from "./predict";
+import { outcomeFromXg, predictMatch, type Prediction, type RatingModel } from "./predict";
 import { availability, buildImpacts, simulateLineup, usualXI, type PlayerImpact } from "./whatif";
 import type { Bootstrap, Fixture, Player } from "./types";
+import type { EuroMatch, EuroSchedule } from "./europe";
 
 /** FPL player ids of each side's announced starting XI, keyed by FPL fixture id. */
 export type OfficialLineups = Record<number, { home: number[]; away: number[] }>;
@@ -16,7 +17,68 @@ export type SideNews = {
   doubtful: Player[];
 };
 
-export type MatchContext = { pred: Prediction; base: Prediction; home: SideNews; away: SideNews };
+export type MatchContext = {
+  /** Final forecast: team ratings + team news + squad value. */
+  pred: Prediction;
+  /** Team ratings only. */
+  base: Prediction;
+  home: SideNews;
+  away: SideNews;
+  /** Multiplier on home xG (and divisor on away xG) from the FPL price of each side's XI; 1 = no effect. */
+  priceFactor: number;
+  /** European match close to this one, per side (fatigue / rotation), when it changed the forecast. */
+  fatigue: { home: FatigueNote | null; away: FatigueNote | null };
+};
+
+export type FatigueNote = { kind: "after" | "before"; match: EuroMatch; days: number };
+
+/**
+ * Fixture congestion from European matches. A side that played in Europe up to 4 days before scores less; one with a
+ * European match up to 4 days after tends to rotate. Fitted leave-one-season-out on 2023-26 with openfootball (CC0)
+ * European results, on top of team news + prices: RPS 0.1973 -> 0.1967, log loss 0.9713 -> 0.9699; better every season.
+ * Only the side's own expected goals move (opponent effects were not reliable). See docs/accuracy.md.
+ */
+export const FATIGUE = { windowDays: 4, afterEuropeDrop: 0.12, beforeEuropeDrop: 0.06 } as const;
+
+/** European match within the window before / after kick-off for one team. */
+export function fatigueFor(kickoff: string | null, euro: EuroMatch[] | undefined): { factor: number; note: FatigueNote | null } {
+  if (!kickoff || !euro?.length) return { factor: 1, note: null };
+  const k = Date.parse(kickoff), day = 86_400_000, gap = 6 * 3_600_000;
+  const prev = euro.filter((m) => Date.parse(m.date) < k - gap).at(-1);
+  const next = euro.find((m) => Date.parse(m.date) > k + gap);
+  const dPrev = prev ? (k - Date.parse(prev.date)) / day : Infinity;
+  const dNext = next ? (Date.parse(next.date) - k) / day : Infinity;
+  const after = dPrev <= FATIGUE.windowDays, before = dNext <= FATIGUE.windowDays;
+  const factor = Math.exp(-(after ? FATIGUE.afterEuropeDrop : 0) - (before ? FATIGUE.beforeEuropeDrop : 0));
+  const note: FatigueNote | null = after ? { kind: "after", match: prev!, days: Math.round(dPrev) } : before ? { kind: "before", match: next!, days: Math.round(dNext) } : null;
+  return { factor, note };
+}
+
+/**
+ * FPL prices as a second, independent opinion of squad quality (FPL sets them from pre-season expectations and the
+ * crowd moves them). Home xG is multiplied, and away xG divided, by (home XI price / away XI price)^exponent.
+ * Chosen leave-one-season-out on 2023-26 (1,140 matches), stronger in the first 10 gameweeks when the ratings know least:
+ * with the announced XI RPS 0.1995 -> 0.1976, log loss 0.9794 -> 0.9724. See docs/accuracy.md.
+ */
+export const PRICE = {
+  earlyRounds: 10,
+  /** Exponent with the announced XI (price of the 11 starters). */
+  official: { early: 0.7, late: 0.3 },
+  /** Exponent before lineups (price of the 11 most expensive available players: 1 GK + 10 outfield). */
+  expected: { early: 0.6, late: 0.1 },
+} as const;
+
+const sumCost = (xi: Player[]) => xi.reduce((s, p) => s + p.cost, 0);
+/** Price of the 11 most expensive players: best-paid goalkeeper plus the 10 best-paid outfield players. */
+export function topXIPrice(squad: Player[]): number {
+  const gk = squad.filter((p) => p.pos === 1).sort((a, b) => b.cost - a.cost).slice(0, 1);
+  const of = squad.filter((p) => p.pos !== 1).sort((a, b) => b.cost - a.cost).slice(0, 10);
+  return gk.length === 1 && of.length === 10 ? sumCost([...gk, ...of]) : 0;
+}
+export function priceFactor(homePrice: number, awayPrice: number, exponent: number): number {
+  return homePrice > 0 && awayPrice > 0 ? Math.pow(homePrice / awayPrice, exponent) : 1;
+}
+const applyFactor = (p: Prediction, k: number) => (k === 1 ? p : outcomeFromXg(p.xgH * k, p.xgA / k));
 
 const fit = (p: Player): Player => ({ ...p, status: "a", chance: 100 });
 const NONE: SideNews = { source: "none", out: [], doubtful: [] };
@@ -69,7 +131,7 @@ export function adjustForTeamNews(args: {
     pred = simulateLineup({ before: pred, side, baseXI: base, newXI: next, impacts: args.impacts }).after;
     news[side] = { source, out, doubtful };
   }
-  return { pred, base: args.before, home: news.home, away: news.away };
+  return { pred, base: args.before, home: news.home, away: news.away, priceFactor: 1, fatigue: { home: null, away: null } };
 }
 
 /**
@@ -79,17 +141,33 @@ export function adjustForTeamNews(args: {
 export function predictWithNews(
   model: RatingModel,
   f: Fixture,
-  ctx: { players: Player[]; impacts: Map<number, PlayerImpact>; round: number | null; lineups?: OfficialLineups | undefined },
+  ctx: { players: Player[]; impacts: Map<number, PlayerImpact>; round: number | null; lineups?: OfficialLineups | undefined; euro?: EuroSchedule | undefined },
 ): MatchContext {
   const before = predictMatch(model, f.home, f.away);
+  const plain: MatchContext = { pred: before, base: before, home: NONE, away: NONE, priceFactor: 1, fatigue: { home: null, away: null } };
+  if (f.started || f.finished) return plain;
   const official = ctx.lineups?.[f.id];
-  if (f.started || f.finished || (f.event !== ctx.round && !official)) return { pred: before, base: before, home: NONE, away: NONE };
-  return adjustForTeamNews({ before, home: squadOf(ctx.players, f.home), away: squadOf(ctx.players, f.away), impacts: ctx.impacts, official });
+  const inRound = f.event === ctx.round || !!official;
+  const c = inRound ? adjustForTeamNews({ before, home: squadOf(ctx.players, f.home), away: squadOf(ctx.players, f.away), impacts: ctx.impacts, official }) : plain;
+  // Squad value: the announced XI when both are known, otherwise the best-paid available XI (availability only matters
+  // for the round the FPL flags describe).
+  const early = (f.event ?? 99) <= PRICE.earlyRounds;
+  const roster = (team: number) => ctx.players.filter((p) => p.team === team && (!inRound || availability(p) > 0));
+  const byId = new Map(ctx.players.map((p) => [p.id, p]));
+  const xiPrice = (ids?: number[]) => (ids?.length === 11 && ids.every((id) => byId.has(id)) ? sumCost(ids.map((id) => byId.get(id)!)) : 0);
+  const oh = xiPrice(official?.home), oa = xiPrice(official?.away);
+  const k = oh && oa
+    ? priceFactor(oh, oa, early ? PRICE.official.early : PRICE.official.late)
+    : priceFactor(topXIPrice(roster(f.home)), topXIPrice(roster(f.away)), early ? PRICE.expected.early : PRICE.expected.late);
+  const p = applyFactor(c.pred, k);
+  const fh = fatigueFor(f.kickoff, ctx.euro?.[f.home]), fa = fatigueFor(f.kickoff, ctx.euro?.[f.away]);
+  const pred = fh.factor === 1 && fa.factor === 1 ? p : outcomeFromXg(p.xgH * fh.factor, p.xgA * fa.factor);
+  return { ...c, pred, priceFactor: k, fatigue: { home: fh.note, away: fa.note } };
 }
 
 /** Shared setup for pages that predict many fixtures. */
-export function newsContext(b: Bootstrap, lineups?: OfficialLineups) {
-  return { players: b.players, impacts: buildImpacts(b.players), round: newsRound(b), lineups };
+export function newsContext(b: Bootstrap, lineups?: OfficialLineups, euro?: EuroSchedule) {
+  return { players: b.players, impacts: buildImpacts(b.players), round: newsRound(b), lineups, euro };
 }
 
 // ---------- matching ESPN's announced lineups to FPL ----------
@@ -136,7 +214,7 @@ const ALIASES: Record<string, string> = {
   newcastle: "newcastle united", "west ham": "west ham united", brighton: "brighton hove albion", leeds: "leeds united",
   "sheffield utd": "sheffield united", leicester: "leicester city", ipswich: "ipswich town", luton: "luton town",
 };
-const clubKey = (s: string) => { const n = normName(s).replace(/ and /g, " ").replace(/ fc$/, "").replace(/ afc$/, ""); return ALIASES[n] ?? n; };
+export const clubKey = (s: string) => { const n = normName(s).replace(/ and /g, " ").replace(/ fc$/, "").replace(/ afc$/, ""); return ALIASES[n] ?? n; };
 
 /** The FPL fixture an ESPN match is (same teams, kick-off within 3 hours), matched on short code or club name. */
 export function matchFixture(e: EspnFixture, fixtures: Fixture[], teams: Bootstrap["teams"]): Fixture | null {

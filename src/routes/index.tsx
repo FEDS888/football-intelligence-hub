@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { bootstrapQuery, fixturesQuery, officialLineupsQuery } from "@/lib/queries";
+import { bootstrapQuery, fixturesQuery, officialLineupsQuery, euroScheduleQuery } from "@/lib/queries";
 import { buildRatings } from "@/lib/predict";
 import { newsContext, predictWithNews } from "@/lib/match-context";
 import { TeamNewsTag } from "@/components/feds/TeamNews";
@@ -37,7 +37,8 @@ function Matches() {
   const [open, setOpen] = useState<Fixture | null>(null);
   const model = useMemo(() => buildRatings(fx, b.teams), [fx, b.teams]);
   const { data: lineups } = useQuery(officialLineupsQuery);
-  const news = useMemo(() => newsContext(b, lineups), [b, lineups]);
+  const { data: euro } = useQuery(euroScheduleQuery);
+  const news = useMemo(() => newsContext(b, lineups, euro), [b, lineups, euro]);
   const predict = (f: Fixture) => predictWithNews(model, f, news);
   const team = (id: number) => b.teams.find((x) => x.id === id)!;
   const list = fx.filter((f) => f.event === gw).sort((a, c) => (a.kickoff ?? "").localeCompare(c.kickoff ?? ""));
