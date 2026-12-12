@@ -27,6 +27,13 @@ export const WHATIF = {
   defenceClamp: [0.85, 1.15] as const,
   /** Defensive rating assumed for the unseen replacement when a player may not play. */
   replacementDefence: 0.7,
+  /**
+   * Share of the raw lineup effect that is applied (as an exponent on the xG multipliers). Fitted by walk-forward
+   * backtest with the real starting XIs: chosen on 2023-24, checked on 2024-25 + 2025-26 (760 matches):
+   * RPS 0.2037 -> 0.2032, log loss 1.0018 -> 1.0004, right result 51.7% -> 52.6%. The full effect (1.0) overreacts.
+   * See docs/accuracy.md and scripts/backtest.ts.
+   */
+  lineupWeight: 0.5,
 } as const;
 
 const DEFENCE_WEIGHT: Record<number, number> = { 2: 1, 3: 0.5 };
@@ -82,9 +89,12 @@ export function buildImpacts(players: Player[]): Map<number, PlayerImpact> {
   return out;
 }
 
-/** The team's most likely XI: most starts per position, fit players only, a legal shape. */
-export function usualXI(squad: Player[]): Player[] {
-  const fit = squad.filter((p) => availability(p) > 0);
+/**
+ * The team's most likely XI: most starts per position, a legal shape. By default only fit players;
+ * with `ignoreAvailability` it is the full-strength XI the team-level ratings implicitly assume.
+ */
+export function usualXI(squad: Player[], opts: { ignoreAvailability?: boolean } = {}): Player[] {
+  const fit = opts.ignoreAvailability ? squad : squad.filter((p) => availability(p) > 0);
   const rank = (a: Player, b: Player) => b.starts - a.starts || b.minutes - a.minutes;
   const by = (pos: number) => fit.filter((p) => p.pos === pos).sort(rank);
   const xi: Player[] = [...by(1).slice(0, 1), ...by(2).slice(0, 3), ...by(3).slice(0, 2), ...by(4).slice(0, 1)];
@@ -143,9 +153,10 @@ export function simulateLineup(args: {
   const { before, side, baseXI, newXI, impacts } = args;
   const base = lineupStrength(baseXI, impacts);
   const next = lineupStrength(newXI, impacts);
-  const attackRatio = clamp(base.attack > 0 ? next.attack / base.attack : 1, WHATIF.attackClamp);
+  const w = WHATIF.lineupWeight;
+  const attackRatio = Math.pow(clamp(base.attack > 0 ? next.attack / base.attack : 1, WHATIF.attackClamp), w);
   const defenceRatio = base.defence > 0 ? next.defence / base.defence : 1;
-  const oppXgFactor = clamp(Math.pow(Math.max(defenceRatio, 0.01), -WHATIF.defenceSensitivity), WHATIF.defenceClamp);
+  const oppXgFactor = Math.pow(clamp(Math.pow(Math.max(defenceRatio, 0.01), -WHATIF.defenceSensitivity), WHATIF.defenceClamp), w);
   const xgH = side === "home" ? before.xgH * attackRatio : before.xgH * oppXgFactor;
   const xgA = side === "away" ? before.xgA * attackRatio : before.xgA * oppXgFactor;
   const after = outcomeFromXg(xgH, xgA);

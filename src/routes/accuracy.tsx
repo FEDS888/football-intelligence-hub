@@ -33,7 +33,7 @@ function AccuracyPage() {
   const { data } = useSuspenseQuery(accuracyQuery);
   // Use the newest version of each model only, so a model change never mixes into old numbers.
   const latest = <T extends { model_version: string; season: string; event: number }>(rows: T[]) => {
-    const version = [...rows].sort((a, b) => a.season.localeCompare(b.season) || a.event - b.event).at(-1)?.model_version;
+    const version = [...rows].sort((a, b) => a.season.localeCompare(b.season) || a.event - b.event || a.model_version.localeCompare(b.model_version)).at(-1)?.model_version;
     return rows.filter((r) => r.model_version === version);
   };
   const m = latest<MatchAccuracyRow>(data.matches);

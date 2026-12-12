@@ -3,6 +3,15 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 export type Lang = "ar" | "en";
 
 const dict = {
+  newsOfficial: { ar: "بالتشكيلة الرسمية", en: "Official XI" },
+  newsAdjusted: { ar: "معدّل للغيابات", en: "Adjusted for team news" },
+  newsOut: { ar: "غياب", en: "out" },
+  newsDoubtful: { ar: "مشكوك فيه", en: "doubtful" },
+  newsNone: { ar: "مفيش غيابات مؤثرة", en: "No key absences" },
+  newsTitle: { ar: "أخبار الفريقين وتأثيرها على التوقع", en: "Team news and its effect on the forecast" },
+  newsBefore: { ar: "قبل الأخبار", en: "Before news" },
+  newsAfter: { ar: "بعد الأخبار", en: "After news" },
+  newsExplain: { ar: "قبل إعلان التشكيلة نستخدم أخبار الإصابات والإيقافات من FPL، وبعد إعلانها (حوالي ساعة قبل الماتش) نستخدم التشكيلة الرسمية. التأثير محسوب من مساهمة كل لاعب في الهجوم والدفاع.", en: "Before lineups we use FPL injury and suspension news; once the XI is announced (about an hour before kick-off) we use the official lineup. The effect comes from each player's attacking and defensive contribution." },
   nationsLeague: { ar: "دوري الأمم الأوروبية", en: "UEFA Nations League" },
   leagueLabel: { ar: "المستوى", en: "League" },
   seasonLabel: { ar: "الموسم", en: "Season" },

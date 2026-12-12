@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getAccuracy } from "./accuracy.functions";
+import { getOfficialLineups } from "./lineups.functions";
 import { getBootstrap, getFixtureStats, getFixtures, getFplTeam, getGameweekLive, getPlayerDetail } from "./fpl.functions";
 
 export const bootstrapQuery = queryOptions({
@@ -48,3 +49,11 @@ export const fplTeamQuery = (teamId: number) =>
     staleTime: 60_000,
     retry: false,
   });
+
+/** Announced starting XIs for Premier League matches starting within ~2 hours (empty most of the time). */
+export const officialLineupsQuery = queryOptions({
+  queryKey: ["officialLineups"],
+  queryFn: () => getOfficialLineups(),
+  staleTime: 2 * 60_000,
+  refetchInterval: 5 * 60_000,
+});

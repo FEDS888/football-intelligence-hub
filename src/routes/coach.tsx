@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { useMemo } from "react";
 import { Sparkles } from "lucide-react";
-import { bootstrapQuery, fixturesQuery } from "@/lib/queries";
+import { bootstrapQuery, fixturesQuery, officialLineupsQuery } from "@/lib/queries";
+import { newsContext, predictWithNews } from "@/lib/match-context";
+import { TeamNewsTag } from "@/components/feds/TeamNews";
 import { analyzeCoach } from "@/lib/ai.functions";
-import { buildRatings, buildTable, predictMatch } from "@/lib/predict";
+import { buildRatings, buildTable } from "@/lib/predict";
 import { useI18n } from "@/lib/i18n";
 import { Badge, BulletList, PageHeader, Panel, ProbBar, Stat } from "@/components/feds/ui-bits";
 import { TeamSelect } from "@/components/feds/TeamSelect";
@@ -45,7 +47,12 @@ function CoachPage() {
   const next = teamId
     ? fx.filter((f) => !f.finished && (f.home === teamId || f.away === teamId)).sort((x, y) => (x.kickoff ?? "").localeCompare(y.kickoff ?? ""))[0]
     : undefined;
-  const pred = next ? predictMatch(model, next.home, next.away) : null;
+  const { data: lineups } = useQuery(officialLineupsQuery);
+  const news = useMemo(() => newsContext(b, lineups), [b, lineups]);
+  const ctx = next ? predictWithNews(model, next, news) : null;
+  const pred = ctx?.pred ?? null;
+  // The What-if simulator starts from the injury-adjusted forecast, whose implied XI is the fit usual XI it also starts from.
+  const simBefore = next ? predictWithNews(model, next, { ...news, lineups: undefined }).pred : null;
   const row = table.find((r) => r.team === teamId);
   const recent = teamId ? fx.filter((f) => f.finished && (f.home === teamId || f.away === teamId)).slice(-5).reverse() : [];
   const squad = teamId ? b.players.filter((p) => p.team === teamId && p.minutes > 0).sort((x, y) => y.totalPoints - x.totalPoints).slice(0, 8) : [];
@@ -90,7 +97,7 @@ function CoachPage() {
                   <div className="num mt-2 flex justify-between text-xs text-muted-foreground" dir="ltr">
                     <span>{(pred.home * 100).toFixed(0)}%</span><span>{(pred.draw * 100).toFixed(0)}%</span><span>{(pred.away * 100).toFixed(0)}%</span>
                   </div>
-                  <p className="mt-3 text-xs text-muted-foreground">{t("gameweek")} {next.event} · xG {pred.xgH.toFixed(2)} – {pred.xgA.toFixed(2)}</p>
+                  <p className="mt-3 text-xs text-muted-foreground">{t("gameweek")} {next.event} · xG {pred.xgH.toFixed(2)} – {pred.xgA.toFixed(2)} {ctx && <TeamNewsTag c={ctx} />}</p>
                 </>
               ) : <p className="text-sm text-muted-foreground">—</p>}
             </Panel>
@@ -103,8 +110,8 @@ function CoachPage() {
             </Panel>
           </div>
 
-          {next && pred && (
-            <WhatIfSimulator key={`${team.id}-${next.id}`} players={b.players} teams={b.teams} teamId={team.id} fixture={next} before={pred} />
+          {next && simBefore && (
+            <WhatIfSimulator key={`${team.id}-${next.id}`} players={b.players} teams={b.teams} teamId={team.id} fixture={next} before={simBefore} />
           )}
 
           {ai.isError && <p className="text-sm text-destructive">{(ai.error as Error).message || t("error")}</p>}

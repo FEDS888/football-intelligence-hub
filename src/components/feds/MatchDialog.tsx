@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Badge, ProbBar } from "./ui-bits";
 import type { Prediction } from "@/lib/predict";
+import type { MatchContext } from "@/lib/match-context";
+import { TeamNewsPanel } from "@/components/feds/TeamNews";
 import { MatchShareCard, ShareImageButton } from "@/components/feds/ShareImage";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +125,7 @@ function Radar({ hv, av, labels }: { hv: number[]; av: number[]; labels: string[
   );
 }
 
-export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | null; b: Bootstrap; pred: Prediction | null; onClose: () => void }) {
+export function MatchDialog({ fixture, b, pred, news, onClose }: { fixture: Fixture | null; b: Bootstrap; pred: Prediction | null; news?: MatchContext | null; onClose: () => void }) {
   const { t, lang, pos } = useI18n();
   const [tab, setTab] = useState<"stats" | "pitch" | "players" | "ai">("stats");
   const [metric, setMetric] = useState<M>(METRICS[0]!);
@@ -169,6 +171,7 @@ export function MatchDialog({ fixture, b, pred, onClose }: { fixture: Fixture | 
             <div className="mt-3">
               <div className="mb-1 text-center text-xs text-muted-foreground">{t("prediction")} · {t("likelyScore")} {pred.score[0]}-{pred.score[1]}</div>
               <ProbBar h={pred.home} d={pred.draw} a={pred.away} />
+              {news && <TeamNewsPanel c={news} home={h} away={a} />}
               <div className="mt-3 flex justify-center">
                 <ShareImageButton fileName={`FEDS-${h.short}-${a.short}-GW${fixture.event}`} card={() => (
                   <MatchShareCard
